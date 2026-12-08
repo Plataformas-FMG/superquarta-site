@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
     qualities: [70, 75, 85],
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }],
   },
+  experimental: {
+    // fotos do clube: o celular já reduz antes de enviar; margem para quando não consegue
+    serverActions: { bodySizeLimit: "7mb" },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

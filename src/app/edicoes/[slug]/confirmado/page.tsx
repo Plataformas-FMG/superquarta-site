@@ -4,7 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEditionBySlug } from "@/lib/data";
 import { editionLabel, fmtDateLong, fmtTime, siteUrl } from "@/lib/format";
-import { IconArrowLeft, IconCalendar, IconCheck, IconWhatsApp } from "@/components/icons";
+import { IconArrowLeft, IconArrowRight, IconCalendar, IconCheck, IconWhatsApp } from "@/components/icons";
+import { clubLink, getClubProfile, getClubToken } from "@/lib/club";
+import { ClubLinkCard } from "@/components/club/club-link-card";
 
 export const metadata: Metadata = { title: "Presença confirmada", robots: { index: false } };
 
@@ -12,11 +14,15 @@ const gcalDate = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "
 
 export default async function ConfirmedPage({
   params, searchParams,
-}: { params: Promise<{ slug: string }>; searchParams: Promise<{ n?: string }> }) {
+}: { params: Promise<{ slug: string }>; searchParams: Promise<{ n?: string; clube?: string }> }) {
   const { slug } = await params;
-  const { n } = await searchParams;
+  const { n, clube } = await searchParams;
   const e = await getEditionBySlug(slug);
   if (!e) notFound();
+
+  // O link só aparece para quem o servidor acabou de colocar no clube (cookie httpOnly).
+  const token = clube === "1" ? await getClubToken() : null;
+  const member = token ? await getClubProfile(token) : null;
 
   const name = (n ?? "").replace(/[^\p{L}\s'-]/gu, "").slice(0, 30);
   const end = e.ends_at ?? new Date(new Date(e.starts_at).getTime() + 8 * 3600_000).toISOString();
@@ -77,6 +83,21 @@ export default async function ConfirmedPage({
             <IconWhatsApp size={24} /> Chamar alguém no WhatsApp
           </a>
         </div>
+
+        {token && member ? (
+          <div className="mt-8 space-y-3">
+            <ClubLinkCard link={clubLink(token)} phone={member.phone_e164} />
+            <Link href="/clube"
+              className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl border border-gold/50 text-[16px] font-extrabold text-gold active:scale-[0.98]">
+              Ver quem mais vai no clube <IconArrowRight size={20} />
+            </Link>
+          </div>
+        ) : (
+          <p className="mt-8 rounded-2xl border border-white/15 bg-navy-900/70 p-4 text-center text-[14px] leading-snug text-mist">
+            Já tinha confirmado antes? Teu link do <Link href="/clube" className="font-bold text-white underline">clube</Link> continua o mesmo.
+            Perdeu? Pede pra equipe que a gente te manda.
+          </p>
+        )}
       </div>
     </main>
   );

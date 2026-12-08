@@ -1,13 +1,14 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { adminClient } from "@/lib/supabase/admin";
 import { pushRsvpToSheet } from "@/lib/sheets";
 import { firstName } from "@/lib/format";
+import { CLUB_COOKIE, CLUB_COOKIE_OPTIONS } from "@/lib/club";
 
 export type RsvpState = {
   error?: string;
@@ -61,7 +62,8 @@ export async function submitRsvp(_prev: RsvpState, fd: FormData): Promise<RsvpSt
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "local";
   const rateKey = createHash("sha256").update(`${process.env.RATE_LIMIT_SALT ?? ""}:${ip}`).digest("hex").slice(0, 32);
 
-  const { error } = await adminClient().rpc("submit_rsvp", {
+  const db = adminClient();
+  const { data, error } = await db.rpc("submit_rsvp", {
     p_edition_id: editionId,
     p_full_name: values.full_name,
     p_phone: values.phone,
@@ -96,7 +98,26 @@ export async function submitRsvp(_prev: RsvpState, fd: FormData): Promise<RsvpSt
     }),
   );
 
+  // Link do clube: entra direto só quem acabou de ser criado (ou já tem o
+  // cookie dessa mesma pessoa). Confirmar com o WhatsApp de outra pessoa
+  // não revela o link dela: esse caso recebe o link pela equipe.
+  let club = false;
+  try {
+    const row = (data as { person_id: string; person_new: boolean }[] | null)?.[0];
+    if (row) {
+      const { data: p } = await db.from("people").select("access_token").eq("id", row.person_id).maybeSingle();
+      const token = p?.access_token as string | undefined;
+      const jar = await cookies();
+      if (token && (row.person_new || jar.get(CLUB_COOKIE)?.value === token)) {
+        jar.set(CLUB_COOKIE, token, CLUB_COOKIE_OPTIONS);
+        club = true;
+      }
+    }
+  } catch (e) {
+    console.error("[rsvp] clube:", e);
+  }
+
   revalidatePath("/");
   revalidatePath(`/edicoes/${slug}`);
-  redirect(`/edicoes/${slug}/confirmado?n=${encodeURIComponent(firstName(values.full_name))}`);
+  redirect(`/edicoes/${slug}/confirmado?n=${encodeURIComponent(firstName(values.full_name))}${club ? "&clube=1" : ""}`);
 }

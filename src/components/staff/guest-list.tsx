@@ -5,6 +5,7 @@ import { browserClient } from "@/lib/supabase/browser";
 import type { GuestRow, RsvpKind, RsvpStatus } from "@/lib/types";
 import { fmtDateTime, phoneDisplay, stripAccents } from "@/lib/format";
 import { AddGuestForm } from "@/components/staff/add-guest-form";
+import { ClubLinkTools } from "@/components/staff/club-link-tools";
 import { IconInstagram, IconPlus, IconSearch, IconWhatsApp } from "@/components/icons";
 
 type Filter = "todos" | RsvpStatus | "equipe" | "presentes";
@@ -153,6 +154,10 @@ export function GuestList({ editionId, initial }: { editionId: string; initial: 
                       className="h-9 min-w-0 flex-1 rounded-lg border border-[#c9d5ef] bg-white px-2" />
                   </label>
                   {r.would_invite && <p><span className="font-semibold text-ink-soft">Convidaria:</span> {r.would_invite}</p>}
+                  <div>
+                    <p className="mb-1.5 font-semibold text-ink-soft">Link do clube:</p>
+                    <ClubLinkTools personId={p.id} name={p.full_name} phone={p.phone_e164} />
+                  </div>
                   <p className="text-[13px] text-ink-soft">
                     Confirmou em {fmtDateTime(r.created_at)} via {SOURCE_LABEL[r.source] ?? r.source}
                     {r.checked_in_at && ` · chegou ${fmtDateTime(r.checked_in_at)}`}
