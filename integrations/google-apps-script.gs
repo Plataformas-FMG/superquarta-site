@@ -86,3 +86,30 @@ function doPost(e) {
   }
   return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
 }
+
+/**
+ * 3) Site → planilha SEM publicar como app da web (bom pra quem é só editor da planilha):
+ *    gatilho de tempo "a cada 5 minutos" chamando esta função. Ela busca no site quem
+ *    confirmou depois da última busca e adiciona as linhas (coluna ORIGEM = site/portaria/manual).
+ *    Use isto OU o doPost, não os dois, pra não duplicar linhas.
+ */
+function puxarConfirmacoesDoSite() {
+  var cfg = props_();
+  var p = PropertiesService.getScriptProperties();
+  var since = p.getProperty('LAST_SYNC') || '';
+  var url = cfg.siteUrl + '/api/integrations/rsvps?edition=' + cfg.edition + (since ? '&since=' + encodeURIComponent(since) : '');
+  var res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + cfg.secret }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) {
+    console.log('site respondeu', res.getResponseCode(), res.getContentText().slice(0, 200));
+    return;
+  }
+  var body = JSON.parse(res.getContentText());
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(cfg.sheetName);
+  if (!sheet) return console.log('aba não encontrada: ' + cfg.sheetName);
+  if (body.rows && body.rows.length) {
+    if (String(sheet.getRange(1, 10).getValue()) === '') sheet.getRange(1, 10).setValue('ORIGEM');
+    sheet.getRange(sheet.getLastRow() + 1, 1, body.rows.length, body.rows[0].length).setValues(body.rows);
+  }
+  if (body.last) p.setProperty('LAST_SYNC', body.last);
+  console.log((body.rows || []).length + ' confirmações novas adicionadas.');
+}

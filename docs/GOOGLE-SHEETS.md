@@ -45,6 +45,13 @@ Autorize com a conta dona da planilha.
 O "qualquer pessoa" é seguro: sem o `SECRET` o script recusa. Copie a URL `https://script.google.com/macros/s/.../exec`
 e coloque na Vercel como `GOOGLE_SHEETS_WEBHOOK_URL`.
 
+## 4b. Alternativa sem publicar (quem é só editor da planilha)
+
+Se a implantação der "Você não tem permissão", pule o passo 4 e use um gatilho de tempo:
+**Acionadores → Adicionar acionador** → função `puxarConfirmacoesDoSite`, *Baseado no tempo*,
+*Contador de minutos*, *A cada 5 minutos*. A planilha busca no site quem confirmou depois da
+última busca. Não precisa de `GOOGLE_SHEETS_WEBHOOK_URL` na Vercel. Use isto **ou** o passo 4, nunca os dois.
+
 ## Teste
 
 1. Confirme presença pelo site e confira se apareceu uma linha nova na planilha.
