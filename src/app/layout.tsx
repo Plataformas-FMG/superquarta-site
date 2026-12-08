@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Poppins } from "next/font/google";
+import { Playfair_Display, Poppins } from "next/font/google";
 import { siteUrl } from "@/lib/format";
 import "./globals.css";
 
@@ -10,10 +10,10 @@ const poppins = Poppins({
   display: "swap",
 });
 
-const serif = Instrument_Serif({
+const serif = Playfair_Display({
   subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
+  weight: ["500", "600", "700"],
+  style: ["italic"],
   variable: "--font-instrument",
   display: "swap",
 });

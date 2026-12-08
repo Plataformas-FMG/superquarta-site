@@ -80,10 +80,14 @@ export function EditionPage({ edition: e, sponsors, confirmed }: Props) {
       <section id="topo" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden text-white">
         <Image
           src={e.cover_image || "/img/deck-lagoa.jpg"} alt="Deck com piscina e vista para a Lagoa da Conceição"
-          fill priority sizes="100vw" quality={80} className="-z-20 object-cover object-bottom"
+          fill priority sizes="(max-width: 767px) 100vw, 1px" quality={80} className="-z-20 object-cover object-bottom md:hidden"
+        />
+        <Image
+          src="/img/lagoa-panorama.jpg" alt="Vista da Lagoa da Conceição a partir do mirante"
+          fill priority sizes="(min-width: 768px) 100vw, 1px" quality={80} className="-z-20 hidden object-cover object-[50%_75%] md:block"
         />
         {/* céu: azul profundo no topo, abrindo até a foto; embaixo dissolve no fundo claro */}
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#0b1f45_0%,rgb(18_48_106/0.94)_30%,rgb(28_70_140/0.7)_55%,rgb(36_87_166/0.15)_74%,rgb(246_248_251/0)_88%,#f6f8fb_100%)]" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#0b1f45_0%,rgb(18_48_106/0.94)_30%,rgb(28_70_140/0.7)_55%,rgb(36_87_166/0.15)_74%,rgb(246_248_251/0)_88%,#f6f8fb_100%)] md:bg-[linear-gradient(180deg,#0b1f45_0%,rgb(18_48_106/0.88)_35%,rgb(18_48_106/0.62)_62%,rgb(11_31_69/0.35)_86%,#f6f8fb_100%)]" />
 
         <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 pt-[max(18px,env(safe-area-inset-top))] sm:px-8">
           <Image src="/img/logo-fmg.png" alt="Floripa Mil Grau" width={900} height={329} priority className="h-9 w-auto sm:h-11" />
@@ -93,27 +97,27 @@ export function EditionPage({ edition: e, sponsors, confirmed }: Props) {
           </a>
         </header>
 
-        <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-5 pt-8 text-center sm:pt-14">
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-start px-5 pb-8 pt-8 text-center md:justify-center md:pb-6 md:pt-4">
           <p className="rise glass rounded-full px-3.5 py-1 text-[10px] font-medium uppercase tracking-[0.2em] sm:text-[11px]">
             Edição {editionLabel(e.number)} · {e.title}
           </p>
 
-          <h1 className="rise rise-2 mt-5 w-[68%] max-w-[400px]">
-            <Image src="/img/logo-super-quarta.webp" alt="Super Quarta" width={900} height={438} priority sizes="(max-width: 600px) 68vw, 400px" className="h-auto w-full drop-shadow-[0_18px_30px_rgb(6_18_48/0.45)]" />
+          <h1 className="rise rise-2 mt-5 w-[min(68vw,380px,38svh)]">
+            <Image src="/img/logo-super-quarta.webp" alt="Super Quarta" width={900} height={438} priority sizes="(max-width: 600px) 68vw, 380px" className="h-auto w-full drop-shadow-[0_18px_30px_rgb(6_18_48/0.45)]" />
           </h1>
 
-          <p className="rise rise-2 mt-5 max-w-xl text-[21px] font-light leading-[1.25] tracking-[-0.01em] sm:text-[30px]">
+          <p className="rise rise-2 mt-4 max-w-xl text-[21px] font-light sm:max-w-3xl leading-[1.25] tracking-[-0.01em] sm:text-[28px]">
             Negócios e conexões com a melhor vista da <span className="accent-serif text-accent-light">Lagoa</span>
           </p>
 
-          <p className="rise rise-3 mt-5 text-[17px] font-medium sm:text-[19px]">
+          <p className="rise rise-3 mt-4 text-[17px] font-medium sm:text-[18px]">
             {fmtWeekday(e.starts_at).replace(/^./, (c) => c.toUpperCase()).replace("-Feira", "-feira")}, {Number(fmtDay(e.starts_at))} de {fmtMonthName(e.starts_at)}
           </p>
           <p className="rise rise-3 mt-1 text-[14px] text-white/80 sm:text-[15px]">
             A partir das {fmtTime(e.starts_at)}{e.venue_name ? ` · ${e.venue_name}` : ""}
           </p>
 
-          <div className="rise rise-3 mt-8 flex w-full flex-col items-center gap-3">
+          <div className="rise rise-3 mt-6 flex w-full flex-col items-center gap-3">
             {canRsvp ? (
               <PillLink href="#confirmar" variant="solid" icon={<IconArrowRight size={18} />}>
                 Confirmar presença
@@ -130,24 +134,22 @@ export function EditionPage({ edition: e, sponsors, confirmed }: Props) {
               <a href={wazeUrl} target="_blank" rel="noopener noreferrer" className="glass glass-sky inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-medium hover:bg-white/20">
                 <IconNavigation size={17} /> Waze
               </a>
-
             </div>
           </div>
-        </div>
 
-        {/* patrocínio principal já na primeira tela */}
-        {main[0] && (
-          <div className="mx-auto mt-auto w-full max-w-6xl px-5 pb-8 pt-12 sm:px-8">
-            <div className="mx-auto flex w-fit items-center gap-4 rounded-full bg-sky-950/85 py-2.5 pl-5 pr-6 shadow-[0_12px_40px_-12px_rgb(6_18_48/0.6)] backdrop-blur">
-              <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/70">Patrocínio</span>
+          {/* patrocínio principal já na primeira tela */}
+          {main[0] && (
+            <div className="rise rise-3 mt-7 flex items-center gap-4 rounded-full bg-sky-950/80 py-2 pl-5 pr-6 shadow-[0_12px_40px_-12px_rgb(6_18_48/0.6)] backdrop-blur">
+              <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/70 sm:text-[11px]">Patrocínio</span>
               {main[0].logo_url ? (
-                <Image src={main[0].logo_url} alt={main[0].name} width={300} height={100} className="h-8 w-auto sm:h-9" />
+                <Image src={main[0].logo_url} alt={main[0].name} width={300} height={100} priority className="h-8 w-auto sm:h-9" />
               ) : (
                 <span className="font-semibold">{main[0].name}</span>
               )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
+
       </section>
 
       {/* ============ SOBRE ============ */}
@@ -195,13 +197,15 @@ export function EditionPage({ edition: e, sponsors, confirmed }: Props) {
       {/* ============ PALESTRANTE ============ */}
       {e.speaker_name && (
         <section className="mx-auto max-w-6xl px-5 pt-14 sm:px-8 md:pt-20">
-          <div className="relative isolate mx-auto flex aspect-[10/11] max-w-md flex-col justify-end overflow-hidden rounded-[28px] bg-sky-950 p-6 text-white sm:p-8 md:max-w-none md:aspect-[21/9] md:p-12">
-            <Image
-              src={e.speaker_photo || "/img/lagoa-panorama.jpg"} alt={e.speaker_photo ? e.speaker_name : ""} fill
-              sizes="(max-width: 768px) 100vw, 1150px" quality={78}
-              className="-z-20 object-cover object-[50%_18%] md:object-[70%_25%]"
-            />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(11_31_69/0)_30%,rgb(11_31_69/0.85)_68%,#0b1f45_100%)] md:bg-[linear-gradient(90deg,#0b1f45_0%,rgb(11_31_69/0.85)_38%,rgb(11_31_69/0)_70%)]" />
+          <div className="relative isolate mx-auto flex aspect-[10/11] max-w-md flex-col justify-end overflow-hidden rounded-[28px] bg-sky-950 p-6 text-white sm:p-8 md:max-w-none md:aspect-[5/2] md:p-12">
+            <div className="absolute inset-y-0 right-0 -z-20 w-full md:w-[44%]">
+              <Image
+                src={e.speaker_photo || "/img/lagoa-panorama.jpg"} alt={e.speaker_photo ? e.speaker_name : ""} fill
+                sizes="(max-width: 768px) 100vw, 520px" quality={78}
+                className="object-cover object-[50%_18%] md:object-[50%_22%]"
+              />
+            </div>
+            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(11_31_69/0)_30%,rgb(11_31_69/0.85)_68%,#0b1f45_100%)] md:bg-[linear-gradient(90deg,#0b1f45_0%,#0b1f45_56%,rgb(11_31_69/0)_72%)]" />
             <div className="md:max-w-[46%]">
               <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-white/70">Palestra{talkTime ? ` · ${talkTime}` : ""}</p>
               <h2 className="mt-2 text-[32px] font-medium leading-[1.02] tracking-[-0.02em] sm:text-5xl">
@@ -271,15 +275,15 @@ export function EditionPage({ edition: e, sponsors, confirmed }: Props) {
           {supporters.length > 0 && (
             <div className="mt-10">
               <p className="mb-4 text-center text-[12px] font-medium uppercase tracking-[0.28em] text-ink-soft">Apoio</p>
-              <ul className="grid grid-cols-2 gap-3 sm:mx-auto sm:max-w-2xl">
+              <ul className="grid grid-cols-2 gap-3 sm:mx-auto sm:max-w-xl">
                 {supporters.map((s) => {
                   const dark = /carbone/i.test(s.name);
                   const inner = s.logo_url ? (
-                    <Image src={s.logo_url} alt={s.name} width={dark ? 338 : 700} height={dark ? 144 : 192} className={dark ? "h-full w-full object-cover" : "h-auto max-h-11 w-auto max-w-[82%] object-contain"} />
+                    <Image src={s.logo_url} alt={s.name} width={dark ? 338 : 700} height={dark ? 144 : 192} className={dark ? "h-full w-full object-contain" : "h-auto max-h-[38%] w-auto max-w-[78%] object-contain"} />
                   ) : (
                     <span className="text-[17px] font-medium">{s.name}</span>
                   );
-                  const cls = `flex h-20 items-center justify-center overflow-hidden rounded-2xl sm:h-24 ${dark ? "bg-[#5d1e18]" : "border border-line bg-white"}`;
+                  const cls = `flex aspect-[338/144] items-center justify-center overflow-hidden rounded-2xl ${dark ? "bg-[#4b0d07]" : "border border-line bg-white"}`;
                   return (
                     <li key={s.id}>
                       {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a> : <div className={cls}>{inner}</div>}

@@ -158,8 +158,8 @@ a {
 .accent-serif {
   font-family: var(--font-instrument), ui-serif, Georgia, serif;
   font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.005em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 /* botão de vidro sobre o céu */
