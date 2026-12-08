@@ -8,8 +8,8 @@ import { adminClient } from "@/lib/supabase/admin";
  * Autenticação: header Authorization: Bearer GOOGLE_INTEGRATION_SECRET
  */
 function authorized(req: NextRequest) {
-  const secret = process.env.GOOGLE_INTEGRATION_SECRET ?? "";
-  const got = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const secret = (process.env.GOOGLE_INTEGRATION_SECRET ?? "").trim();
+  const got = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   if (!secret || got.length !== secret.length) return false;
   return timingSafeEqual(Buffer.from(got), Buffer.from(secret));
 }
