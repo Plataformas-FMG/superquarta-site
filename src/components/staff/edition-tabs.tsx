@@ -8,6 +8,7 @@ export function EditionTabs({ n }: { n: number }) {
   const tabs = [
     ["Convidados", `/equipe/${n}`],
     ["Check-in", `/equipe/${n}/checkin`],
+    ["Envio manual", `/equipe/${n}/envio`],
     ["Custos", `/equipe/${n}/custos`],
     ["Exportar", `/equipe/${n}/exportar`],
   ];

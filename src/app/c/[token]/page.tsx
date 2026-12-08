@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { adminClient } from "@/lib/supabase/admin";
 import type { Edition } from "@/lib/types";
 import { editionLabel, firstName, fmtDateLong, fmtTime } from "@/lib/format";
-import { orgWhatsAppLink } from "@/lib/site";
+import { MANUAL_SENDER } from "@/lib/site";
 import { IconCheck, IconNavigation, IconUsers, IconWhatsApp } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Sua presença na Super Quarta", robots: { index: false, follow: false } };
@@ -138,7 +138,7 @@ export default async function PersonalPage({ params }: { params: Promise<{ token
       )}
 
       <section className="mx-auto max-w-2xl px-5 pb-20 pt-10">
-        <a href={orgWhatsAppLink(`Oi! Sou ${r.person.full_name}, tenho uma dúvida sobre a Super Quarta ${editionLabel(e.number)}:`)}
+        <a href={`https://wa.me/${MANUAL_SENDER.whatsapp}?text=${encodeURIComponent(`Oi! Sou ${r.person.full_name}, tenho uma dúvida sobre a Super Quarta ${editionLabel(e.number)}:`)}`}
           target="_blank" rel="noopener noreferrer"
           className="flex h-14 w-full items-center justify-center gap-3 rounded-full bg-[#25d366] text-[16px] font-medium text-[#062b16] active:scale-[0.98]">
           <IconWhatsApp size={22} /> Falar com a organização

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "WhatsApp" };
 export const dynamic = "force-dynamic";
 
 export default async function WhatsappPage() {
-  const { supabase, isStaff } = await requireStaff();
+  const { supabase, isStaff, canEdit } = await requireStaff();
   if (!isStaff) return null;
 
   const [settings, team, templates, outbox, requests, convs, optOuts, editions] = await Promise.all([
@@ -39,7 +39,7 @@ export default async function WhatsappPage() {
       <h1 className="mt-1 text-[34px] font-medium leading-tight">
         Whats<span className="accent-serif text-accent">App</span>
       </h1>
-      <WhatsappBoard data={data} />
+      <WhatsappBoard data={data} canEdit={canEdit} />
     </main>
   );
 }

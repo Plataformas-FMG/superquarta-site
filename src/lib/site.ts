@@ -25,3 +25,6 @@ export function inviterKey(raw: string | null | undefined) {
   const known = [...INVITERS].find((o) => o.localeCompare(k, "pt-BR", { sensitivity: "base" }) === 0);
   return known ?? k.charAt(0).toUpperCase() + k.slice(1);
 }
+
+/** WhatsApp de onde a equipe manda as confirmações manuais (48 98821-9535). */
+export const MANUAL_SENDER = { whatsapp: "5548988219535", display: "(48) 98821-9535" };

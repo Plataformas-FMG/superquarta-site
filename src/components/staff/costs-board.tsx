@@ -24,7 +24,7 @@ const paidOf = (c: Cost) => (c.paid_amount != null ? Number(c.paid_amount) : c.s
 const card = "rounded-[28px] border border-line bg-white shadow-[0_24px_60px_-44px_rgb(11_31_69/0.55)]";
 const eyebrow = "text-[12px] font-semibold uppercase tracking-[0.28em] text-ink-soft";
 
-export function CostsBoard({ editionId, initialCosts, initialSponsors }: { editionId: string; initialCosts: Cost[]; initialSponsors: Sponsor[] }) {
+export function CostsBoard({ editionId, initialCosts, initialSponsors, canEdit = true }: { editionId: string; initialCosts: Cost[]; initialSponsors: Sponsor[]; canEdit?: boolean }) {
   const supabase = useMemo(() => browserClient(), []);
   const [costs, setCosts] = useState(initialCosts);
   const [sponsors, setSponsors] = useState(initialSponsors);
@@ -131,7 +131,7 @@ export function CostsBoard({ editionId, initialCosts, initialSponsors }: { editi
             </span>
             <label className="flex items-center gap-1.5">
               <span className="text-ink-soft">R$</span>
-              <input defaultValue={s.amount ?? ""} inputMode="decimal" placeholder="0" onBlur={(e) => setAmount(s.id, e.target.value)}
+              <input disabled={!canEdit} defaultValue={s.amount ?? ""} inputMode="decimal" placeholder="0" onBlur={(e) => setAmount(s.id, e.target.value)}
                 className="tabular h-11 w-28 rounded-full border border-line bg-paper px-3 text-right text-[16px] font-medium focus:border-accent focus:outline-none" aria-label={`Valor ${s.name}`} />
             </label>
           </li>
@@ -140,7 +140,7 @@ export function CostsBoard({ editionId, initialCosts, initialSponsors }: { editi
 
       <div className="mt-10 flex items-center justify-between gap-3">
         <h2 className={eyebrow}>Custos ({costs.length})</h2>
-        {!adding && (
+        {canEdit && !adding && (
           <button onClick={() => setAdding(true)} className="inline-flex h-11 items-center gap-2 rounded-full bg-sky-950 pl-1.5 pr-4 text-[14px] font-medium text-white hover:bg-sky-900">
             <span className="grid size-8 place-items-center rounded-full bg-white text-sky-950"><IconPlus size={16} /></span> Item
           </button>
@@ -196,19 +196,19 @@ export function CostsBoard({ editionId, initialCosts, initialSponsors }: { editi
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2">
-                <select value={c.status} onChange={(e) => patch(c.id, { status: e.target.value as Status })} aria-label="Status"
+                <select disabled={!canEdit} value={c.status} onChange={(e) => patch(c.id, { status: e.target.value as Status })} aria-label="Status"
                   className={`h-10 flex-1 rounded-full border px-3 text-[14px] font-medium ${STATUS[c.status].cls}`}>
                   {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
                 </select>
                 <label className="flex items-center gap-1 text-[13px] text-ink-soft">
                   pago R$
-                  <input defaultValue={c.paid_amount ?? ""} inputMode="decimal" placeholder="—"
+                  <input disabled={!canEdit} defaultValue={c.paid_amount ?? ""} inputMode="decimal" placeholder="—"
                     onBlur={(e) => { const v = e.target.value.trim() === "" ? null : num(e.target.value); if (v !== (c.paid_amount ?? null)) patch(c.id, { paid_amount: v }); }}
                     className="tabular h-10 w-24 rounded-full border border-line bg-paper px-3 text-right text-[14px] text-ink focus:border-accent focus:outline-none" aria-label={`Valor pago ${c.item}`} />
                 </label>
-                <button onClick={() => remove(c)} aria-label={`Apagar ${c.item}`} className="grid size-10 place-items-center rounded-full text-ink-soft hover:bg-[#fdf0f0] hover:text-danger">
+                {canEdit && <button onClick={() => remove(c)} aria-label={`Apagar ${c.item}`} className="grid size-10 place-items-center rounded-full text-ink-soft hover:bg-[#fdf0f0] hover:text-danger">
                   <IconX size={18} />
-                </button>
+                </button>}
               </div>
             </li>
           );

@@ -10,7 +10,7 @@ import { IconLogout, IconWhatsApp } from "@/components/icons";
 export const metadata: Metadata = { title: "Equipe", robots: { index: false, follow: false } };
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
-  const { user, isStaff } = await requireStaff();
+  const { user, isStaff, canEdit } = await requireStaff();
   const editions = isStaff ? await getEditionsList() : [];
 
   return (
@@ -27,6 +27,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             </span>
           </Link>
           <div className="flex items-center gap-1.5">
+            {isStaff && !canEdit && (
+              <span className="hidden rounded-full bg-paper px-3 py-1 text-[12px] font-medium text-ink-soft sm:inline">só visualização</span>
+            )}
             {isStaff && editions.length > 0 && (
               <Suspense>
                 <EditionPicker editions={editions.map(({ number, title }) => ({ number, title }))} />

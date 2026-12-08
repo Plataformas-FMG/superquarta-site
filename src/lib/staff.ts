@@ -9,8 +9,11 @@ export const requireStaff = cache(async () => {
   const supabase = await serverClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/equipe/login");
-  const { data: ok } = await supabase.rpc("is_staff");
-  return { supabase, user: data.user, isStaff: Boolean(ok) };
+  const [{ data: ok }, { data: ed, error: edErr }] = await Promise.all([supabase.rpc("is_staff"), supabase.rpc("is_staff_editor")]);
+  const isStaff = Boolean(ok);
+  // perfil "leitura" (staff.role = 'leitura') só visualiza; se a função ainda não existir, todo staff edita
+  const canEdit = isStaff && (edErr ? true : Boolean(ed));
+  return { supabase, user: data.user, isStaff, canEdit };
 });
 
 export const getStaffEdition = cache(async (num: string) => {

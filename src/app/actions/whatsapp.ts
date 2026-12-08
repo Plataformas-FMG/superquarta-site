@@ -17,6 +17,13 @@ async function staffOrThrow() {
   return user;
 }
 
+/** Ações que mudam algo: perfil "só visualização" não pode. */
+async function editorOrThrow() {
+  const { canEdit, user } = await requireStaff();
+  if (!canEdit) throw new Error("Seu acesso é só de visualização.");
+  return user;
+}
+
 export type WaStatus = { configured: boolean; state: string; groups: { id: string; subject: string }[] };
 
 /** Estado do chip + lista de grupos (para escolher o grupo oficial). */
@@ -30,7 +37,7 @@ export async function waStatus(): Promise<WaStatus> {
 
 /** Aponta o webhook da Evolution para o site. */
 export async function waConfigureWebhook(): Promise<R> {
-  await staffOrThrow();
+  await editorOrThrow();
   const secret = process.env.EVOLUTION_WEBHOOK_SECRET?.trim();
   if (!secret) return { ok: false, message: "Falta a variável EVOLUTION_WEBHOOK_SECRET na Vercel." };
   const r = await setWebhook(`${siteUrl()}/api/whatsapp/webhook?token=${encodeURIComponent(secret)}`);
@@ -39,7 +46,7 @@ export async function waConfigureWebhook(): Promise<R> {
 
 /** Envia um template (com dados reais da edição) para um número, só para teste. */
 export async function waSendTest(templateId: string, phone: string, name: string): Promise<R> {
-  await staffOrThrow();
+  await editorOrThrow();
   const to = toWhatsAppNumber(phone);
   if (!to) return { ok: false, message: "Número inválido (use DDD + número)." };
   const db = adminClient();
@@ -57,7 +64,7 @@ export async function waSendTest(templateId: string, phone: string, name: string
 
 /** Aprovar / recusar pelo painel (mesmo efeito do comando no WhatsApp). */
 export async function waDecide(code: string, action: "aprovar" | "recusar"): Promise<R> {
-  const user = await staffOrThrow();
+  const user = await editorOrThrow();
   const db = adminClient();
   const { data: st } = await db.from("staff").select("name").eq("email", user.email ?? "").maybeSingle();
   const who = (st?.name as string | undefined) ?? user.email ?? "Equipe";

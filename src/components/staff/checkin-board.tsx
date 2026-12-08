@@ -13,7 +13,7 @@ const hhmm = (iso: string) =>
 
 const tag = "rounded-full px-2 py-0.5 text-[11px] font-medium";
 
-export function CheckinBoard({ editionId, initial }: { editionId: string; initial: GuestRow[] }) {
+export function CheckinBoard({ editionId, initial, canEdit = true }: { editionId: string; initial: GuestRow[]; canEdit?: boolean }) {
   const supabase = useMemo(() => browserClient(), []);
   const [rows, setRows] = useState(initial);
   const [q, setQ] = useState("");
@@ -162,7 +162,9 @@ export function CheckinBoard({ editionId, initial }: { editionId: string; initia
                   </div>
                 )}
               </div>
-              {done ? (
+              {!canEdit ? (
+                <span className={`shrink-0 text-[14px] font-semibold ${done ? "text-[#0f7a55]" : "text-ink-soft"}`}>{done ? `chegou ${hhmm(r.checked_in_at!)}` : "não chegou"}</span>
+              ) : done ? (
                 <button onClick={() => toggle(r)} disabled={busyId === r.id} className="flex h-13 w-24 shrink-0 flex-col items-center justify-center rounded-full text-[#0f7a55]" aria-label={`Desfazer chegada de ${r.person.full_name}`}>
                   <span className="flex items-center gap-1 text-[15px] font-semibold"><IconCheck size={17} strokeWidth={3} />{hhmm(r.checked_in_at!)}</span>
                   <span className="text-[11px] text-ink-soft underline">desfazer</span>
@@ -181,6 +183,7 @@ export function CheckinBoard({ editionId, initial }: { editionId: string; initia
         <p className="py-6 text-center text-[16px] text-ink-soft">Ninguém com “{q}” na lista.</p>
       )}
 
+      {canEdit && (<>
       <div className="mt-4">
         {adding ? (
           <AddGuestForm editionId={editionId} checkIn defaultName={q} onDone={() => { setAdding(false); setQ(""); refresh(); }} />
@@ -216,6 +219,7 @@ export function CheckinBoard({ editionId, initial }: { editionId: string; initia
           </button>
         )}
       </div>
+      </>)}
     </div>
   );
 }

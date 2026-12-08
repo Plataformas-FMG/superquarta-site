@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react";
 import { browserClient } from "@/lib/supabase/browser";
 import { GUEST_SELECT, type GuestRow, type RsvpKind, type RsvpStatus } from "@/lib/types";
-import { firstName, fmtDateTime, phoneDisplay, stripAccents } from "@/lib/format";
+import { fmtDateTime, phoneDisplay, stripAccents } from "@/lib/format";
 import { inviterKey } from "@/lib/site";
+import { fillTemplate } from "@/lib/fill-template";
 import { AddGuestForm } from "@/components/staff/add-guest-form";
 import { IconCopy, IconInstagram, IconPlus, IconSearch, IconWhatsApp } from "@/components/icons";
 
@@ -29,7 +30,7 @@ const chipCls = (on: boolean) =>
     on ? "border-sky-950 bg-sky-950 text-white" : "border-line bg-white text-ink-soft hover:border-accent/40 hover:text-ink"
   }`;
 
-export function GuestList({ editionId, editionTitle, initial, links = {} }: { editionId: string; editionTitle: string; initial: GuestRow[]; links?: Record<string, string> }) {
+export function GuestList({ editionId, initial, links = {}, template, canEdit }: { editionId: string; initial: GuestRow[]; links?: Record<string, string>; template: string; canEdit: boolean }) {
   const supabase = useMemo(() => browserClient(), []);
   const [rows, setRows] = useState(initial);
   const [q, setQ] = useState("");
@@ -41,9 +42,7 @@ export function GuestList({ editionId, editionTitle, initial, links = {} }: { ed
   const [copied, setCopied] = useState<string | null>(null);
 
   const personalUrl = (id: string) => (links[id] ? `${window.location.origin}/c/${links[id]}` : null);
-  const personalMsg = (r: GuestRow, url: string) =>
-    `Olá, ${firstName(r.person.full_name)}! Você está confirmado para a Super Quarta ${editionTitle} ✅\n\n` +
-    `Aqui está seu link com como chegar e a lista de quem vai:\n${url}`;
+  const personalMsg = (r: GuestRow, url: string) => fillTemplate(template, r.person.full_name, url);
   async function copyLink(r: GuestRow) {
     const url = personalUrl(r.id);
     if (!url) return;
@@ -146,17 +145,21 @@ Isso apaga a inscrição dela nesta edição e não dá para desfazer.`)) return
               {r.invited_by && <> · conv. <span className="font-medium text-ink">{inviterKey(r.invited_by)}</span></>}
             </p>
           </button>
-          {r.status === "aguardando" && (
+          {canEdit && r.status === "aguardando" && (
             <button onClick={() => update(r.id, { status: "confirmado" })} className="h-9 shrink-0 rounded-full bg-ok px-3.5 text-[13px] font-semibold text-white hover:opacity-90">
               Confirmar
             </button>
           )}
-          <select
-            value={r.status} onChange={(e) => update(r.id, { status: e.target.value as RsvpStatus })} aria-label="Status"
-            className={`h-9 shrink-0 rounded-full border px-3 text-[13px] font-medium ${STATUS_CLS[r.status]}`}
-          >
-            {(Object.keys(STATUS_LABEL) as RsvpStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-          </select>
+          {canEdit ? (
+            <select
+              value={r.status} onChange={(e) => update(r.id, { status: e.target.value as RsvpStatus })} aria-label="Status"
+              className={`h-9 shrink-0 rounded-full border px-3 text-[13px] font-medium ${STATUS_CLS[r.status]}`}
+            >
+              {(Object.keys(STATUS_LABEL) as RsvpStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+            </select>
+          ) : (
+            <span className={`flex h-9 shrink-0 items-center rounded-full border px-3 text-[13px] font-medium ${STATUS_CLS[r.status]}`}>{STATUS_LABEL[r.status]}</span>
+          )}
         </div>
 
         {open === r.id && (
@@ -201,6 +204,8 @@ Isso apaga a inscrição dela nesta edição e não dá para desfazer.`)) return
                 </a>
               )}
             </div>
+            {canEdit ? (
+              <>
             <div className="flex items-center gap-2">
               <span className="text-ink-soft">Tipo:</span>
               {(["convidado", "equipe"] as RsvpKind[]).map((k) => (
@@ -215,15 +220,21 @@ Isso apaga a inscrição dela nesta edição e não dá para desfazer.`)) return
               <input defaultValue={r.invited_by ?? ""} onBlur={(e) => e.target.value !== (r.invited_by ?? "") && update(r.id, { invited_by: e.target.value || null })}
                 className="h-9 min-w-0 flex-1 rounded-full border border-line bg-white px-3" />
             </label>
+              </>
+            ) : (
+              <p><span className="text-ink-soft">Quem convidou:</span> {inviterKey(r.invited_by)}{r.kind === "equipe" && " · equipe interna"}</p>
+            )}
             {r.authorized_by && <p><span className="text-ink-soft">Entrada autorizada por:</span> {r.authorized_by}</p>}
             {r.would_invite && <p><span className="text-ink-soft">Convidaria:</span> {r.would_invite}</p>}
             <p className="text-[13px] text-ink-soft">
               Registrado em {fmtDateTime(r.created_at)} via {SOURCE_LABEL[r.source] ?? r.source}
               {r.checked_in_at && ` · chegou ${fmtDateTime(r.checked_in_at)}`}
             </p>
-            <button onClick={() => remove(r)} className="flex h-9 items-center rounded-full border border-danger/30 bg-white px-4 font-medium text-danger hover:bg-[#fdf0f0]">
-              Remover da lista
-            </button>
+            {canEdit && (
+              <button onClick={() => remove(r)} className="flex h-9 items-center rounded-full border border-danger/30 bg-white px-4 font-medium text-danger hover:bg-[#fdf0f0]">
+                Remover da lista
+              </button>
+            )}
           </div>
         )}
       </li>
@@ -266,7 +277,7 @@ Isso apaga a inscrição dela nesta edição e não dá para desfazer.`)) return
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        {adding ? null : (
+        {adding || !canEdit ? null : (
           <button onClick={() => setAdding(true)} className="group inline-flex h-12 items-center gap-3 rounded-full bg-sky-950 pl-1.5 pr-5 text-[15px] font-medium text-white hover:bg-sky-900">
             <span className="grid size-9 place-items-center rounded-full bg-white text-sky-950"><IconPlus size={18} /></span>
             Adicionar convidado

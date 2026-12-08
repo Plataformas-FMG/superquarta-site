@@ -69,7 +69,7 @@ function Toggle({ label, hint, on, onChange, disabled }: { label: string; hint?:
 
 const TABS = ["Conexão", "Mensagens", "Fila", "Pedidos", "Conversas", "Opt-outs"] as const;
 
-export function WhatsappBoard({ data }: { data: WaData }) {
+export function WhatsappBoard({ data, canEdit = true }: { data: WaData; canEdit?: boolean }) {
   const supabase = useMemo(() => browserClient(), []);
   const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Conexão");
@@ -105,6 +105,10 @@ export function WhatsappBoard({ data }: { data: WaData }) {
         </div>
       </nav>
 
+      {!canEdit && (
+        <p className="mt-4 rounded-2xl border border-line bg-white px-4 py-3 text-[14px] text-ink-soft">Seu acesso é só de visualização: botões e chaves ficam travados.</p>
+      )}
+      <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       {note && (
         <p className="mt-4 rounded-2xl border border-line bg-white px-4 py-3 text-[14px]" onClick={() => setNote(null)}>{note}</p>
       )}
@@ -211,6 +215,7 @@ export function WhatsappBoard({ data }: { data: WaData }) {
           </ul>
         </section>
       )}
+      </fieldset>
     </div>
   );
 }
