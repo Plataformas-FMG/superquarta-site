@@ -42,11 +42,12 @@ export async function submitRsvp(_prev: RsvpState, fd: FormData): Promise<RsvpSt
   const consent = fd.get("consent") === "on";
 
   // --- anti-spam: honeypot + tempo mínimo de preenchimento ---
-  const honeypot = str(fd, "website");
-  const startedAt = Number(fd.get("t") ?? 0);
-  const tooFast = !startedAt || Date.now() - startedAt < 2500;
+  const honeypot = str(fd, "sq_extra");
+  const elapsed = Number(fd.get("t") ?? 0); // ms entre abrir o formulário e enviar, medido no navegador
+  const tooFast = !(elapsed >= 2000);
   if (honeypot || tooFast) {
     // bot: finge sucesso, não grava nada
+    console.warn("[rsvp] descartado como robô", { honeypot: !!honeypot, elapsed });
     redirect(`/edicoes/${slug}/confirmado`);
   }
 

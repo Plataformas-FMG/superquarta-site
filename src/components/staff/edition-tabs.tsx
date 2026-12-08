@@ -12,20 +12,22 @@ export function EditionTabs({ n }: { n: number }) {
     ["Exportar", `/equipe/${n}/exportar`],
   ];
   return (
-    <nav className="-mx-4 mt-2 flex overflow-x-auto px-4 [scrollbar-width:none]">
-      {tabs.map(([label, href]) => {
-        const active = path === href;
-        return (
-          <Link
-            key={href} href={href} aria-current={active ? "page" : undefined}
-            className={`flex h-12 shrink-0 items-center border-b-[3px] px-3.5 text-[15px] font-bold transition-colors ${
-              active ? "border-blue text-ink" : "border-transparent text-ink-soft hover:text-ink"
-            }`}
-          >
-            {label}
-          </Link>
-        );
-      })}
+    <nav className="-mx-4 mt-5 overflow-x-auto px-4 [scrollbar-width:none]">
+      <div className="inline-flex gap-1 rounded-full border border-line bg-white p-1 shadow-[0_10px_30px_-22px_rgb(11_31_69/0.6)]">
+        {tabs.map(([label, href]) => {
+          const active = path === href;
+          return (
+            <Link
+              key={href} href={href} aria-current={active ? "page" : undefined}
+              className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-medium transition-colors ${
+                active ? "bg-sky-950 text-white" : "text-ink-soft hover:bg-paper hover:text-ink"
+              }`}
+            >
+              {label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

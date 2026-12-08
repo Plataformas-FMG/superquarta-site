@@ -6,6 +6,8 @@ import { IconDownload } from "@/components/icons";
 
 export const metadata = { title: "Exportar" };
 
+const eyebrow = "text-[12px] font-semibold uppercase tracking-[0.28em] text-ink-soft";
+
 export default async function ExportPage({
   params, searchParams,
 }: { params: Promise<{ n: string }>; searchParams: Promise<{ lista?: string; equipe?: string }> }) {
@@ -21,29 +23,29 @@ export default async function ExportPage({
   };
 
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-20 pt-5">
+    <main className="mx-auto max-w-2xl px-4 pb-20 pt-6">
       <div className="flex flex-wrap gap-2">
         {(["confirmados", "presentes", "todos"] as ExportScope[]).map((s) => (
           <Link key={s} href={q({ lista: s })} aria-current={scope === s ? "page" : undefined}
-            className={`flex h-10 items-center rounded-full border px-4 text-[14px] font-bold capitalize ${scope === s ? "border-navy-950 bg-navy-950 text-white" : "border-[#c9d5ef] bg-white text-ink-soft"}`}>
+            className={`flex h-10 items-center rounded-full border px-4 text-[14px] font-medium capitalize transition-colors ${scope === s ? "border-sky-950 bg-sky-950 text-white" : "border-line bg-white text-ink-soft hover:text-ink"}`}>
             {s}
           </Link>
         ))}
         <Link href={q({ equipe: includeStaff ? "0" : "1" })}
-          className={`flex h-10 items-center rounded-full border px-4 text-[14px] font-bold ${includeStaff ? "border-blue bg-blue text-white" : "border-[#c9d5ef] bg-white text-ink-soft"}`}>
+          className={`flex h-10 items-center rounded-full border px-4 text-[14px] font-medium transition-colors ${includeStaff ? "border-accent bg-accent text-white" : "border-line bg-white text-ink-soft hover:text-ink"}`}>
           {includeStaff ? "Com equipe" : "Sem equipe"}
         </Link>
       </div>
 
-      <h2 className="mt-6 text-[13px] font-extrabold uppercase tracking-[0.25em] text-ink-soft">Texto pro WhatsApp</h2>
+      <h2 className={`${eyebrow} mt-8`}>Texto pro WhatsApp</h2>
       <CopyBox text={text} />
 
-      <h2 className="mt-8 text-[13px] font-extrabold uppercase tracking-[0.25em] text-ink-soft">Planilha</h2>
+      <h2 className={`${eyebrow} mt-10`}>Planilha</h2>
       <a href={`/equipe/${e.number}/exportar/csv${q({})}`}
-        className="mt-3 flex h-14 items-center justify-center gap-2 rounded-xl border border-[#c9d5ef] bg-white text-[16px] font-extrabold hover:border-blue">
+        className="mt-4 flex h-14 items-center justify-center gap-2 rounded-full border border-line bg-white text-[16px] font-medium transition-colors hover:border-accent/50">
         <IconDownload size={20} /> Baixar CSV ({rows.length} pessoas)
       </a>
-      <p className="mt-2 text-[13px] text-ink-soft">O CSV tem telefone e Instagram: só compartilhe com a equipe.</p>
+      <p className="mt-2 text-center text-[13px] text-ink-soft">O CSV tem telefone e Instagram: só compartilhe com a equipe.</p>
     </main>
   );
 }

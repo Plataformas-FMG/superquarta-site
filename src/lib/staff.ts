@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { serverClient } from "@/lib/supabase/server";
-import type { Edition, GuestRow } from "@/lib/types";
+import { GUEST_SELECT, type Edition, type GuestRow } from "@/lib/types";
 
 /** Garante usuário logado E na tabela staff. */
 export const requireStaff = cache(async () => {
@@ -22,8 +22,14 @@ export const getStaffEdition = cache(async (num: string) => {
   return data as Edition;
 });
 
-export const GUEST_SELECT =
-  "id, status, kind, invited_by, would_invite, source, checked_in_at, created_at, person:people(id, full_name, name_key, phone_e164, instagram, company, job_title)";
+export { GUEST_SELECT };
+
+/** Lista enxuta de edições pro seletor do painel (mais recente primeiro). */
+export const getEditionsList = cache(async () => {
+  const { supabase } = await requireStaff();
+  const { data } = await supabase.from("editions").select("id, number, title, starts_at, status").order("number", { ascending: false });
+  return (data ?? []) as { id: string; number: number; title: string; starts_at: string; status: string }[];
+});
 
 export async function getGuests(editionId: string): Promise<GuestRow[]> {
   const { supabase } = await requireStaff();

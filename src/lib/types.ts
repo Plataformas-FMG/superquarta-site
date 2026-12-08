@@ -43,6 +43,7 @@ export type GuestRow = {
   status: RsvpStatus;
   kind: RsvpKind;
   invited_by: string | null;
+  authorized_by: string | null;
   would_invite: string | null;
   source: string;
   checked_in_at: string | null;
@@ -69,4 +70,9 @@ export type Cost = {
   total: number;
   status: "a_cotar" | "confirmado" | "pago" | "cancelado";
   notes: string | null;
+  paid_amount: number | null;
 };
+
+/** Colunas da lista de convidados (painel). */
+export const GUEST_SELECT =
+  "id, status, kind, invited_by, authorized_by, would_invite, source, checked_in_at, created_at, person:people(id, full_name, name_key, phone_e164, instagram, company, job_title)";

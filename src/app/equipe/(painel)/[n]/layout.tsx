@@ -1,5 +1,5 @@
 import { getStaffEdition } from "@/lib/staff";
-import { editionLabel } from "@/lib/format";
+import { editionLabel, fmtDateLong } from "@/lib/format";
 import { EditionTabs } from "@/components/staff/edition-tabs";
 
 export default async function EditionLayout({ children, params }: { children: React.ReactNode; params: Promise<{ n: string }> }) {
@@ -7,13 +7,15 @@ export default async function EditionLayout({ children, params }: { children: Re
   const e = await getStaffEdition(n);
   return (
     <>
-      <div className="border-b border-[#dbe3f3] bg-white">
-        <div className="mx-auto max-w-5xl px-4 pt-4">
-          <p className="text-lg font-black uppercase leading-tight">
-            {editionLabel(e.number)} · {e.title}
-          </p>
-          <EditionTabs n={e.number} />
-        </div>
+      <div className="mx-auto max-w-5xl px-4 pt-6">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.28em] text-ink-soft">
+          {editionLabel(e.number)} · {fmtDateLong(e.starts_at).replace(/^./, (c) => c.toUpperCase())}
+        </p>
+        <h1 className="mt-2 text-[30px] font-medium leading-[1.08] tracking-[-0.02em] sm:text-4xl">
+          {e.title.replace(/\S+$/, "")}
+          <span className="accent-serif text-accent">{e.title.match(/\S+$/)?.[0]}</span>
+        </h1>
+        <EditionTabs n={e.number} />
       </div>
       {children}
     </>

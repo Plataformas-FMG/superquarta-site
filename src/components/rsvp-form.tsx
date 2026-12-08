@@ -46,12 +46,13 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
   const [state, action, pending] = useActionState<RsvpState, FormData>(submitRsvp, {});
   const [phone, setPhone] = useState("");
   const startedRef = useRef<HTMLInputElement>(null);
+  const mountedAt = useRef(0);
   const invitedRef = useRef<HTMLSelectElement>(null);
   const invitedOtherRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // anti-robô: marca quando o formulário apareceu
-    if (startedRef.current && !startedRef.current.value) startedRef.current.value = String(Date.now());
+    // anti-robô: marca quando o formulário apareceu (relógio do próprio navegador, sem depender do servidor)
+    mountedAt.current = performance.now();
     // link de convite: superquarta.../?convite=Clen
     const c = new URLSearchParams(window.location.search).get("convite")?.trim().slice(0, 60);
     if (c && invitedRef.current && !invitedRef.current.value) {
@@ -74,7 +75,11 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
   }
 
   return (
-    <form action={action} className="space-y-5 rounded-[28px] border border-line bg-white p-5 text-ink shadow-[0_30px_70px_-40px_rgb(11_31_69/0.45)] sm:p-8" noValidate>
+    <form
+      action={action}
+      // tempo de preenchimento medido na hora do envio: sobrevive ao reset do formulário depois de um erro
+      onSubmit={() => { if (startedRef.current) startedRef.current.value = String(Math.round(performance.now() - mountedAt.current)); }}
+      className="space-y-5 rounded-[28px] border border-line bg-white p-5 text-ink shadow-[0_30px_70px_-40px_rgb(11_31_69/0.45)] sm:p-8" noValidate>
       <input type="hidden" name="edition_id" value={editionId} />
       <input type="hidden" name="edition_slug" value={editionSlug} />
       <input type="hidden" name="edition_number" value={editionNumber} />
@@ -82,7 +87,7 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
       {/* honeypot: humano não vê, robô preenche */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label>
-          Site <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+          Não preencha <input type="text" name="sq_extra" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" />
         </label>
       </div>
 
