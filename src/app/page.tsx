@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const e = await getCurrentEdition();
   if (!e) return {};
   const title = `Super Quarta ${editionLabel(e.number)} · ${e.title}`;
-  const description = `Quarta ${fmtDayMonth(e.starts_at)}, a partir das ${fmtTime(e.starts_at)} · ${e.venue_name ?? "Florianópolis"}. Confirma tua presença: só entra quem tá na lista.`;
+  const description = `Quarta ${fmtDayMonth(e.starts_at)}, a partir das ${fmtTime(e.starts_at)} · ${e.venue_name ?? "Florianópolis"}. Confirme sua presença: só entra quem está na lista.`;
   return {
     title: { absolute: title },
     description,

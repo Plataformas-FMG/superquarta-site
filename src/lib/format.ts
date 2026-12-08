@@ -38,7 +38,13 @@ export const phoneDisplay = (e164: string | null) => {
   return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : e164;
 };
 
-export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+/** Endereço público do site. Na Vercel, se a variável estiver vazia ou apontando pra localhost, usa o domínio de produção. */
+export const siteUrl = () => {
+  const env = process.env.NEXT_PUBLIC_SITE_URL;
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const url = env && !(vercel && /localhost/.test(env)) ? env : vercel ? `https://${vercel}` : "http://localhost:3000";
+  return url.replace(/\/$/, "");
+};
 
 export const stripAccents = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
