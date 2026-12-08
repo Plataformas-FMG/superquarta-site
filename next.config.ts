@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
     qualities: [70, 75, 85],
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }],
   },
+  // o FAQ do bot é um .md lido em tempo de execução
+  outputFileTracingIncludes: {
+    "/api/whatsapp/*": ["src/lib/whatsapp/*.md"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

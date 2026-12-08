@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { getEditionsList, requireStaff } from "@/lib/staff";
 import { logout } from "../login/actions";
 import { EditionPicker } from "@/components/staff/edition-picker";
-import { IconLogout } from "@/components/icons";
+import { IconLogout, IconWhatsApp } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Equipe", robots: { index: false, follow: false } };
 
@@ -31,6 +31,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
               <Suspense>
                 <EditionPicker editions={editions.map(({ number, title }) => ({ number, title }))} />
               </Suspense>
+            )}
+            {isStaff && (
+              <Link href="/equipe/whatsapp" className="grid size-10 place-items-center rounded-full text-ink-soft transition-colors hover:bg-white hover:text-ink" aria-label="WhatsApp" title="WhatsApp">
+                <IconWhatsApp size={19} />
+              </Link>
             )}
             <form action={logout}>
               <button className="grid size-10 place-items-center rounded-full text-ink-soft transition-colors hover:bg-white hover:text-ink" aria-label={`Sair (${user.email})`} title={`Sair (${user.email})`}>
