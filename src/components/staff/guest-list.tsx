@@ -47,9 +47,7 @@ export function GuestList({ editionId, editionTitle, initial, links = {} }: { ed
   async function copyLink(r: GuestRow) {
     const url = personalUrl(r.id);
     if (!url) return;
-    await navigator.clipboard.writeText(personalMsg(r, url));
-    setCopied(r.id);
-    setTimeout(() => setCopied((c) => (c === r.id ? null : c)), 2000);
+    await copyText(r.id + ":msg", personalMsg(r, url));
   }
 
   // quem convidou, com contagem (nomes normalizados: "clen" e "Clen " viram um só)
@@ -92,6 +90,8 @@ export function GuestList({ editionId, editionTitle, initial, links = {} }: { ed
     };
     return [...list].sort(by[sort]);
   }, [base, q, filter, sort]);
+  const pending = filter === "todos" ? shown.filter((r) => r.status === "aguardando") : [];
+  const main = filter === "todos" ? shown.filter((r) => r.status !== "aguardando") : shown;
 
   async function update(id: string, patch: Partial<Pick<GuestRow, "status" | "kind" | "invited_by">>) {
     const before = rows;
@@ -103,9 +103,131 @@ export function GuestList({ editionId, editionTitle, initial, links = {} }: { ed
     }
   }
 
+  async function remove(r: GuestRow) {
+    if (!confirm(`Remover ${r.person.full_name} da lista desta edição?
+
+Isso apaga a inscrição dela nesta edição e não dá para desfazer.`)) return;
+    const before = rows;
+    setRows((rs) => rs.filter((x) => x.id !== r.id));
+    setOpen(null);
+    const { error } = await supabase.from("rsvps").delete().eq("id", r.id);
+    if (error) {
+      setRows(before);
+      alert("Não removeu: " + error.message);
+    }
+  }
+
+  async function copyText(id: string, text: string) {
+    await navigator.clipboard.writeText(text);
+    setCopied(id);
+    setTimeout(() => setCopied((c) => (c === id ? null : c)), 2000);
+  }
+
   async function reload() {
     const { data } = await supabase.from("rsvps").select(GUEST_SELECT).eq("edition_id", editionId);
     if (data) setRows((data as unknown as GuestRow[]).sort((a, b) => a.person.full_name.localeCompare(b.person.full_name, "pt-BR")));
+  }
+
+  function renderRow(r: GuestRow) {
+    const p = r.person;
+    const ig = p.instagram?.replace(/^@/, "");
+    const wa = p.phone_e164?.replace(/\D/g, "");
+    return (
+      <li key={r.id} className="px-4 py-3.5 sm:px-5">
+        <div className="flex items-start gap-3">
+          <button onClick={() => setOpen(open === r.id ? null : r.id)} className="min-w-0 flex-1 text-left">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-medium leading-tight">
+              {p.full_name}
+              {r.kind === "equipe" && <span className="rounded-full bg-sky-950 px-2 py-0.5 text-[11px] font-medium text-white">equipe</span>}
+              {r.checked_in_at && <span className="rounded-full bg-ok/12 px-2 py-0.5 text-[11px] font-medium text-[#0f7a55]">presente</span>}
+            </p>
+            <p className="mt-1 truncate text-[13px] text-ink-soft">
+              {[p.company, p.job_title].filter(Boolean).join(" · ") || "sem empresa"}
+              {r.invited_by && <> · conv. <span className="font-medium text-ink">{inviterKey(r.invited_by)}</span></>}
+            </p>
+          </button>
+          {r.status === "aguardando" && (
+            <button onClick={() => update(r.id, { status: "confirmado" })} className="h-9 shrink-0 rounded-full bg-ok px-3.5 text-[13px] font-semibold text-white hover:opacity-90">
+              Confirmar
+            </button>
+          )}
+          <select
+            value={r.status} onChange={(e) => update(r.id, { status: e.target.value as RsvpStatus })} aria-label="Status"
+            className={`h-9 shrink-0 rounded-full border px-3 text-[13px] font-medium ${STATUS_CLS[r.status]}`}
+          >
+            {(Object.keys(STATUS_LABEL) as RsvpStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+          </select>
+        </div>
+
+        {open === r.id && (
+          <div className="mt-3 space-y-3 rounded-[20px] bg-paper p-4 text-[14px]">
+            {links[r.id] && (
+              <div className="space-y-2 rounded-2xl border border-line bg-white p-3">
+                <p className="text-[12px] font-semibold uppercase tracking-wider text-ink-soft">Link pessoal</p>
+                <div className="flex items-center gap-2">
+                  <input readOnly value={personalUrl(r.id) ?? ""} onFocus={(e) => e.target.select()}
+                    className="h-9 min-w-0 flex-1 rounded-full border border-line bg-paper px-3 text-[13px]" />
+                  <button onClick={() => copyText(r.id + ":link", personalUrl(r.id)!)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-sky-950 px-3.5 font-medium text-white hover:bg-sky-900">
+                    <IconCopy size={16} /> {copied === r.id + ":link" ? "Copiado!" : "Copiar link"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {wa && r.status === "confirmado" && (
+                    <a href={`https://wa.me/${wa}?text=${encodeURIComponent(personalMsg(r, personalUrl(r.id)!))}`} target="_blank" rel="noopener noreferrer"
+                      className="flex h-9 items-center gap-1.5 rounded-full bg-[#25d366] px-3.5 font-medium text-[#062b16]">
+                      <IconWhatsApp size={17} /> Mandar link no WhatsApp
+                    </a>
+                  )}
+                  {r.status === "confirmado" && (
+                    <button onClick={() => copyLink(r)} className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 font-medium">
+                      <IconCopy size={16} /> {copied === r.id + ":msg" ? "Copiado!" : "Copiar mensagem"}
+                    </button>
+                  )}
+                  <a href={`/c/${links[r.id]}`} target="_blank" rel="noopener noreferrer" className="flex h-9 items-center rounded-full px-2 font-medium text-accent hover:underline">
+                    Ver página
+                  </a>
+                </div>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {wa && (
+                <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="flex h-10 items-center gap-1.5 rounded-full bg-[#25d366] px-4 font-medium text-[#062b16]">
+                  <IconWhatsApp size={18} /> {phoneDisplay(p.phone_e164)}
+                </a>
+              )}
+              {ig && (
+                <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer" className="flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-4 font-medium">
+                  <IconInstagram size={18} /> @{ig}
+                </a>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-ink-soft">Tipo:</span>
+              {(["convidado", "equipe"] as RsvpKind[]).map((k) => (
+                <button key={k} onClick={() => update(r.id, { kind: k })} aria-pressed={r.kind === k}
+                  className={`h-9 rounded-full px-4 font-medium ${r.kind === k ? "bg-sky-950 text-white" : "border border-line bg-white text-ink-soft"}`}>
+                  {k === "equipe" ? "Equipe interna" : "Convidado"}
+                </button>
+              ))}
+            </div>
+            <label className="flex items-center gap-2">
+              <span className="shrink-0 text-ink-soft">Quem convidou:</span>
+              <input defaultValue={r.invited_by ?? ""} onBlur={(e) => e.target.value !== (r.invited_by ?? "") && update(r.id, { invited_by: e.target.value || null })}
+                className="h-9 min-w-0 flex-1 rounded-full border border-line bg-white px-3" />
+            </label>
+            {r.authorized_by && <p><span className="text-ink-soft">Entrada autorizada por:</span> {r.authorized_by}</p>}
+            {r.would_invite && <p><span className="text-ink-soft">Convidaria:</span> {r.would_invite}</p>}
+            <p className="text-[13px] text-ink-soft">
+              Registrado em {fmtDateTime(r.created_at)} via {SOURCE_LABEL[r.source] ?? r.source}
+              {r.checked_in_at && ` · chegou ${fmtDateTime(r.checked_in_at)}`}
+            </p>
+            <button onClick={() => remove(r)} className="flex h-9 items-center rounded-full border border-danger/30 bg-white px-4 font-medium text-danger hover:bg-[#fdf0f0]">
+              Remover da lista
+            </button>
+          </div>
+        )}
+      </li>
+    );
   }
 
   const chips: [Filter, string][] = [
@@ -164,89 +286,23 @@ export function GuestList({ editionId, editionTitle, initial, links = {} }: { ed
           <AddGuestForm editionId={editionId} checkIn={false} onDone={() => { setAdding(false); reload(); }} />
         </div>
       )}
-      <ul className="mt-5 divide-y divide-line/70 overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_24px_60px_-44px_rgb(11_31_69/0.55)]">
-        {shown.map((r) => {
-          const p = r.person;
-          const ig = p.instagram?.replace(/^@/, "");
-          const wa = p.phone_e164?.replace(/\D/g, "");
-          return (
-            <li key={r.id} className="px-4 py-3.5 sm:px-5">
-              <div className="flex items-start gap-3">
-                <button onClick={() => setOpen(open === r.id ? null : r.id)} className="min-w-0 flex-1 text-left">
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-medium leading-tight">
-                    {p.full_name}
-                    {r.kind === "equipe" && <span className="rounded-full bg-sky-950 px-2 py-0.5 text-[11px] font-medium text-white">equipe</span>}
-                    {r.checked_in_at && <span className="rounded-full bg-ok/12 px-2 py-0.5 text-[11px] font-medium text-[#0f7a55]">presente</span>}
-                  </p>
-                  <p className="mt-1 truncate text-[13px] text-ink-soft">
-                    {[p.company, p.job_title].filter(Boolean).join(" · ") || "sem empresa"}
-                    {r.invited_by && <> · conv. <span className="font-medium text-ink">{inviterKey(r.invited_by)}</span></>}
-                  </p>
-                </button>
-                <select
-                  value={r.status} onChange={(e) => update(r.id, { status: e.target.value as RsvpStatus })} aria-label="Status"
-                  className={`h-9 shrink-0 rounded-full border px-3 text-[13px] font-medium ${STATUS_CLS[r.status]}`}
-                >
-                  {(Object.keys(STATUS_LABEL) as RsvpStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-                </select>
-              </div>
+      {pending.length > 0 && (
+        <section className="mt-5">
+          <h2 className="mb-2 flex items-center gap-2 px-1 text-[12px] font-semibold uppercase tracking-[0.2em] text-[#8a5a00]">
+            Aguardando confirmação <span className="tabular rounded-full bg-[#fff8e8] px-2 py-0.5 tracking-normal">{pending.length}</span>
+          </h2>
+          <ul className="divide-y divide-[#f0d9a6]/70 overflow-hidden rounded-[28px] border border-[#f0d9a6] bg-[#fffdf6]">
+            {pending.map(renderRow)}
+          </ul>
+        </section>
+      )}
 
-              {open === r.id && (
-                <div className="mt-3 space-y-3 rounded-[20px] bg-paper p-4 text-[14px]">
-                  {r.status === "confirmado" && links[r.id] && (
-                    <div className="flex flex-wrap gap-2">
-                      {wa && (
-                        <a href={`https://wa.me/${wa}?text=${encodeURIComponent(personalMsg(r, personalUrl(r.id)!))}`} target="_blank" rel="noopener noreferrer"
-                          className="flex h-10 items-center gap-1.5 rounded-full bg-sky-950 px-4 font-medium text-white hover:bg-sky-900">
-                          <IconWhatsApp size={18} /> Mandar link pessoal
-                        </a>
-                      )}
-                      <button onClick={() => copyLink(r)} className="flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-4 font-medium">
-                        <IconCopy size={17} /> {copied === r.id ? "Copiado!" : "Copiar mensagem"}
-                      </button>
-                      <a href={`/c/${links[r.id]}`} target="_blank" rel="noopener noreferrer" className="flex h-10 items-center rounded-full px-3 font-medium text-accent hover:underline">
-                        Ver página
-                      </a>
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {wa && (
-                      <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="flex h-10 items-center gap-1.5 rounded-full bg-[#25d366] px-4 font-medium text-[#062b16]">
-                        <IconWhatsApp size={18} /> {phoneDisplay(p.phone_e164)}
-                      </a>
-                    )}
-                    {ig && (
-                      <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer" className="flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-4 font-medium">
-                        <IconInstagram size={18} /> @{ig}
-                      </a>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-ink-soft">Tipo:</span>
-                    {(["convidado", "equipe"] as RsvpKind[]).map((k) => (
-                      <button key={k} onClick={() => update(r.id, { kind: k })} aria-pressed={r.kind === k}
-                        className={`h-9 rounded-full px-4 font-medium ${r.kind === k ? "bg-sky-950 text-white" : "border border-line bg-white text-ink-soft"}`}>
-                        {k === "equipe" ? "Equipe interna" : "Convidado"}
-                      </button>
-                    ))}
-                  </div>
-                  <label className="flex items-center gap-2">
-                    <span className="shrink-0 text-ink-soft">Quem convidou:</span>
-                    <input defaultValue={r.invited_by ?? ""} onBlur={(e) => e.target.value !== (r.invited_by ?? "") && update(r.id, { invited_by: e.target.value || null })}
-                      className="h-9 min-w-0 flex-1 rounded-full border border-line bg-white px-3" />
-                  </label>
-                  {r.authorized_by && <p><span className="text-ink-soft">Entrada autorizada por:</span> {r.authorized_by}</p>}
-                  {r.would_invite && <p><span className="text-ink-soft">Convidaria:</span> {r.would_invite}</p>}
-                  <p className="text-[13px] text-ink-soft">
-                    Registrado em {fmtDateTime(r.created_at)} via {SOURCE_LABEL[r.source] ?? r.source}
-                    {r.checked_in_at && ` · chegou ${fmtDateTime(r.checked_in_at)}`}
-                  </p>
-                </div>
-              )}
-            </li>
-          );
-        })}
-        {shown.length === 0 && <li className="p-8 text-center text-ink-soft">Ninguém nesse filtro.</li>}
+      {pending.length > 0 && (
+        <h2 className="mb-2 mt-6 px-1 text-[12px] font-semibold uppercase tracking-[0.2em] text-ink-soft">Lista de convidados</h2>
+      )}
+      <ul className={`${pending.length ? "" : "mt-5 "}divide-y divide-line/70 overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_24px_60px_-44px_rgb(11_31_69/0.55)]`}>
+        {main.map(renderRow)}
+        {main.length === 0 && <li className="p-8 text-center text-ink-soft">Ninguém nesse filtro.</li>}
       </ul>
     </div>
   );
