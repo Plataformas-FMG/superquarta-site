@@ -97,7 +97,7 @@ export function CostsBoard({ editionId, initialCosts, initialSponsors }: { editi
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-medium">Planilha financeira</span>
-          <span className="block truncate text-[13px] text-ink-soft">Abrir no Google Sheets · itens importados dela aparecem abaixo</span>
+          <span className="block truncate text-[13px] text-ink-soft">Edite lá: o site atualiza sozinho a cada 5 minutos (mudanças feitas aqui são sobrescritas)</span>
         </span>
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sky-950 text-white transition-transform group-hover:translate-x-0.5"><IconArrowRight size={17} /></span>
       </a>

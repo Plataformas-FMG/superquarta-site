@@ -51,3 +51,20 @@ e coloque na Vercel como `GOOGLE_SHEETS_WEBHOOK_URL`.
 2. Responda o Google Forms e confira se o nome apareceu em "Quem já confirmou" (pode levar até 1 min).
 
 As duplicatas são resolvidas pelo WhatsApp: se a mesma pessoa confirmar pelos dois caminhos, ela continua uma pessoa só no banco.
+
+---
+
+# Parte 2 · Planilha financeira → aba Custos do painel
+
+A planilha "Financeiro" é a fonte da verdade do orçamento. O script lê a aba **Custos**
+(Categoria, Item, Fornecedor, Qtd, Valor unitário, Total, Já pago, Status, Observação)
+e o site substitui os custos da edição.
+
+1. Planilha Financeiro → **Extensões → Apps Script** → cole `integrations/financeiro-apps-script.gs`.
+2. **Configurações do projeto → Propriedades do script**: `SITE_URL`, `SECRET` (o mesmo da parte 1), `EDITION_NUMBER` = `3`.
+3. Rode `enviarCustos` uma vez pelo editor para autorizar.
+4. **Acionadores → Adicionar acionador**: função `enviarCustos`, origem *Baseado no tempo*, *Contador de minutos*, *A cada 5 minutos*.
+5. Recarregue a planilha: aparece o menu **Super Quarta → Enviar custos pro site agora**.
+
+Status aceitos: A cotar, Confirmado, Pago, Cancelado (qualquer outro vira "A cotar").
+Linhas sem Item são ignoradas. Edições feitas no painel são sobrescritas na próxima sincronização.
