@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
-import { editionLabel, fmtBRL, fmtDateLong } from "@/lib/format";
+import { editionLabel, fmtBRL, fmtDateLong, fmtDateTime } from "@/lib/format";
 import { inviterKey } from "@/lib/site";
 import { IconArrowRight } from "@/components/icons";
+import { InviterRanking, type InviterItem } from "@/components/staff/inviter-ranking";
 
 type Stat = {
   edition_id: string; number: number; title: string; starts_at: string;
   confirmados: number; aguardando: number; nao_vai: number; presentes: number; equipe: number; taxa_comparecimento: number | null;
 };
-type Recurring = { person_id: string; full_name: string; company: string | null; edicoes_confirmadas: number; edicoes_presente: number; ultima_edicao: number };
-type Rsvp = { edition_id: string; person_id: string; invited_by: string | null; status: string; kind: string; checked_in_at: string | null };
+type Rsvp = { edition_id: string; person_id: string; invited_by: string | null; status: string; kind: string; checked_in_at: string | null; created_at: string; person: { full_name: string; company: string | null } | null };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const card = "rounded-[28px] border border-line bg-white shadow-[0_24px_60px_-44px_rgb(11_31_69/0.55)]";
@@ -33,31 +33,34 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { supabase } = await requireStaff();
   const { edicao } = await searchParams;
 
-  const [{ data: stats }, { data: recurring }] = await Promise.all([
-    supabase.from("edition_stats").select("*").order("number", { ascending: false }),
-    supabase.from("recurring_people").select("*").order("edicoes_confirmadas", { ascending: false }).limit(30),
-  ]);
+  const { data: stats } = await supabase.from("edition_stats").select("*").order("number", { ascending: false });
   const list = (stats ?? []) as Stat[];
   const all = edicao === "todas";
   const current = all ? undefined : list.find((s) => String(s.number) === edicao) ?? list[0];
 
   // convites e presença (de uma edição ou de todas)
-  let q = supabase.from("rsvps").select("edition_id, person_id, invited_by, status, kind, checked_in_at");
+  let q = supabase.from("rsvps").select("edition_id, person_id, invited_by, status, kind, checked_in_at, created_at, person:people(full_name, company)");
   if (current) q = q.eq("edition_id", current.edition_id);
   const { data: rsvpData } = await q;
-  const rsvps = (rsvpData ?? []) as Rsvp[];
+  const rsvps = (rsvpData ?? []) as unknown as Rsvp[];
 
-  const byInviter = new Map<string, { conf: number; pres: number }>();
+  const byInviter = new Map<string, InviterItem>();
   for (const r of rsvps) {
     if (r.kind === "equipe" || r.status !== "confirmado") continue;
     const k = inviterKey(r.invited_by);
-    const v = byInviter.get(k) ?? { conf: 0, pres: 0 };
+    const v = byInviter.get(k) ?? { name: k, conf: 0, pres: 0, guests: [] };
     v.conf++;
     if (r.checked_in_at) v.pres++;
+    v.guests.push({ name: r.person?.full_name ?? "—", company: r.person?.company?.trim() || null, present: Boolean(r.checked_in_at) });
     byInviter.set(k, v);
   }
-  const inviters = [...byInviter].sort((a, b) => b[1].conf - a[1].conf).slice(0, 10);
-  const maxInv = inviters[0]?.[1].conf ?? 1;
+  const inviters = [...byInviter.values()].sort((a, b) => b.conf - a.conf).slice(0, 10);
+  inviters.forEach((v) => v.guests.sort((a, b) => a.name.localeCompare(b.name, "pt-BR")));
+
+  const latest = rsvps
+    .filter((r) => r.kind !== "equipe" && r.status === "confirmado")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, 5);
 
   // custos da edição escolhida
   let money: { previsto: number; entrada: number } | null = null;
@@ -188,44 +191,32 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {inviters.length === 0 ? (
             <p className={`${card} mt-4 p-5 text-ink-soft`}>Ninguém confirmado ainda.</p>
           ) : (
-            <ol className={`${card} mt-4 space-y-3.5 p-5`}>
-              {inviters.map(([name, v]) => (
-                <li key={name}>
-                  <div className="flex items-baseline justify-between gap-3 text-[15px]">
-                    <span className="truncate font-medium">{name}</span>
-                    <span className="tabular shrink-0 text-ink-soft">
-                      <strong className="font-semibold text-ink">{v.conf}</strong>
-                      {v.pres > 0 && <> · {v.pres} foram</>}
-                    </span>
-                  </div>
-                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-paper">
-                    <span className="block h-full rounded-full bg-sky-700" style={{ width: `${(v.conf / maxInv) * 100}%` }} />
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <InviterRanking items={inviters} />
           )}
         </section>
 
         <section>
-          <Eyebrow>Pessoas recorrentes</Eyebrow>
-          {(recurring ?? []).length === 0 ? (
-            <p className={`${card} mt-4 p-5 text-ink-soft`}>Aparece aqui quem confirmou em 2 edições ou mais.</p>
+          <Eyebrow>Últimos 5 confirmados</Eyebrow>
+          {latest.length === 0 ? (
+            <p className={`${card} mt-4 p-5 text-ink-soft`}>Ninguém confirmado ainda.</p>
           ) : (
             <ol className={`${card} mt-4 divide-y divide-line/70`}>
-              {(recurring as Recurring[]).slice(0, 12).map((r) => (
-                <li key={r.person_id} className="flex items-center justify-between gap-3 px-5 py-3">
+              {latest.map((r) => (
+                <li key={`${r.edition_id}-${r.person_id}`} className="flex items-center justify-between gap-3 px-5 py-3">
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">{r.full_name}</span>
-                    {r.company && <span className="block truncate text-[13px] text-ink-soft">{r.company}</span>}
+                    <span className="block truncate font-medium">{r.person?.full_name ?? "—"}</span>
+                    <span className="block truncate text-[13px] text-ink-soft">
+                      {r.person?.company?.trim() || "sem empresa"} · conv. <span className="font-medium text-ink">{inviterKey(r.invited_by)}</span>
+                    </span>
                   </span>
-                  <span className="tabular shrink-0 text-right text-[13px] text-ink-soft">
-                    <strong className="text-[15px] font-semibold text-ink">{r.edicoes_confirmadas}</strong> edições · {r.edicoes_presente} foi
-                  </span>
+                  <span className="tabular shrink-0 text-[13px] text-ink-soft">{fmtDateTime(r.created_at)}</span>
                 </li>
               ))}
             </ol>
           )}
+          <Link href="/equipe/recorrentes" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-5 text-[14px] font-medium hover:border-accent/50">
+            Pessoas recorrentes <IconArrowRight size={16} />
+          </Link>
         </section>
       </div>
     </main>

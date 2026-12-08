@@ -3,12 +3,18 @@
 import { useMemo, useState } from "react";
 import { browserClient } from "@/lib/supabase/browser";
 import { GUEST_SELECT, type GuestRow, type RsvpKind, type RsvpStatus } from "@/lib/types";
-import { fmtDateTime, phoneDisplay, stripAccents } from "@/lib/format";
+import { firstName, fmtDateTime, phoneDisplay, stripAccents } from "@/lib/format";
 import { inviterKey } from "@/lib/site";
 import { AddGuestForm } from "@/components/staff/add-guest-form";
-import { IconInstagram, IconPlus, IconSearch, IconWhatsApp } from "@/components/icons";
+import { IconCopy, IconInstagram, IconPlus, IconSearch, IconWhatsApp } from "@/components/icons";
 
 type Filter = "todos" | RsvpStatus | "equipe" | "presentes";
+type Sort = "recentes" | "antigos" | "nome" | "empresa" | "convidou" | "chegada";
+
+const SORT_LABEL: Record<Sort, string> = {
+  recentes: "Mais recentes", antigos: "Mais antigos", nome: "Nome (A–Z)", empresa: "Empresa (A–Z)", convidou: "Quem convidou", chegada: "Chegada (check-in)",
+};
+const az = (a: string, b: string) => a.localeCompare(b, "pt-BR", { sensitivity: "base" });
 
 const STATUS_LABEL: Record<RsvpStatus, string> = { confirmado: "Confirmado", aguardando: "Aguardando", nao_vai: "Não vai" };
 const STATUS_CLS: Record<RsvpStatus, string> = {
@@ -23,7 +29,7 @@ const chipCls = (on: boolean) =>
     on ? "border-sky-950 bg-sky-950 text-white" : "border-line bg-white text-ink-soft hover:border-accent/40 hover:text-ink"
   }`;
 
-export function GuestList({ editionId, initial }: { editionId: string; initial: GuestRow[] }) {
+export function GuestList({ editionId, editionTitle, initial, links = {} }: { editionId: string; editionTitle: string; initial: GuestRow[]; links?: Record<string, string> }) {
   const supabase = useMemo(() => browserClient(), []);
   const [rows, setRows] = useState(initial);
   const [q, setQ] = useState("");
@@ -31,6 +37,20 @@ export function GuestList({ editionId, initial }: { editionId: string; initial: 
   const [inviter, setInviter] = useState("");
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [sort, setSort] = useState<Sort>("recentes");
+  const [copied, setCopied] = useState<string | null>(null);
+
+  const personalUrl = (id: string) => (links[id] ? `${window.location.origin}/c/${links[id]}` : null);
+  const personalMsg = (r: GuestRow, url: string) =>
+    `Olá, ${firstName(r.person.full_name)}! Você está confirmado para a Super Quarta ${editionTitle} ✅\n\n` +
+    `Aqui está seu link com como chegar e a lista de quem vai:\n${url}`;
+  async function copyLink(r: GuestRow) {
+    const url = personalUrl(r.id);
+    if (!url) return;
+    await navigator.clipboard.writeText(personalMsg(r, url));
+    setCopied(r.id);
+    setTimeout(() => setCopied((c) => (c === r.id ? null : c)), 2000);
+  }
 
   // quem convidou, com contagem (nomes normalizados: "clen" e "Clen " viram um só)
   const inviters = useMemo(() => {
@@ -54,7 +74,7 @@ export function GuestList({ editionId, initial }: { editionId: string; initial: 
 
   const shown = useMemo(() => {
     const term = stripAccents(q.trim());
-    return base.filter((r) => {
+    const list = base.filter((r) => {
       if (filter === "equipe" && r.kind !== "equipe") return false;
       if (filter === "presentes" && !r.checked_in_at) return false;
       if (["confirmado", "aguardando", "nao_vai"].includes(filter) && r.status !== filter) return false;
@@ -62,7 +82,16 @@ export function GuestList({ editionId, initial }: { editionId: string; initial: 
       const hay = `${r.person.name_key} ${stripAccents(r.person.company ?? "")} ${stripAccents(r.invited_by ?? "")} ${r.person.phone_e164 ?? ""}`;
       return term.split(/\s+/).every((t) => hay.includes(t));
     });
-  }, [base, q, filter]);
+    const by: Record<Sort, (a: GuestRow, b: GuestRow) => number> = {
+      recentes: (a, b) => b.created_at.localeCompare(a.created_at),
+      antigos: (a, b) => a.created_at.localeCompare(b.created_at),
+      nome: (a, b) => az(a.person.full_name, b.person.full_name),
+      empresa: (a, b) => (!a.person.company ? 1 : 0) - (!b.person.company ? 1 : 0) || az(a.person.company ?? "", b.person.company ?? "") || az(a.person.full_name, b.person.full_name),
+      convidou: (a, b) => az(inviterKey(a.invited_by), inviterKey(b.invited_by)) || az(a.person.full_name, b.person.full_name),
+      chegada: (a, b) => (b.checked_in_at ?? "").localeCompare(a.checked_in_at ?? "") || az(a.person.full_name, b.person.full_name),
+    };
+    return [...list].sort(by[sort]);
+  }, [base, q, filter, sort]);
 
   async function update(id: string, patch: Partial<Pick<GuestRow, "status" | "kind" | "invited_by">>) {
     const before = rows;
@@ -114,17 +143,27 @@ export function GuestList({ editionId, initial }: { editionId: string; initial: 
         ))}
       </div>
 
-      <div className="mt-5">
-        {adding ? (
-          <AddGuestForm editionId={editionId} checkIn={false} onDone={() => { setAdding(false); reload(); }} />
-        ) : (
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        {adding ? null : (
           <button onClick={() => setAdding(true)} className="group inline-flex h-12 items-center gap-3 rounded-full bg-sky-950 pl-1.5 pr-5 text-[15px] font-medium text-white hover:bg-sky-900">
             <span className="grid size-9 place-items-center rounded-full bg-white text-sky-950"><IconPlus size={18} /></span>
             Adicionar convidado
           </button>
         )}
+        <label className="relative ml-auto">
+          <span className="sr-only">Ordenar</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}
+            className="h-11 appearance-none rounded-full border border-line bg-white pl-4 pr-10 text-[14px] font-medium text-ink focus:border-accent focus:outline-none">
+            {(Object.keys(SORT_LABEL) as Sort[]).map((k) => <option key={k} value={k}>Ordenar: {SORT_LABEL[k]}</option>)}
+          </select>
+          <svg aria-hidden viewBox="0 0 24 24" className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-ink-soft" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m6 9 6 6 6-6" /></svg>
+        </label>
       </div>
-
+      {adding && (
+        <div className="mt-4">
+          <AddGuestForm editionId={editionId} checkIn={false} onDone={() => { setAdding(false); reload(); }} />
+        </div>
+      )}
       <ul className="mt-5 divide-y divide-line/70 overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_24px_60px_-44px_rgb(11_31_69/0.55)]">
         {shown.map((r) => {
           const p = r.person;
@@ -154,6 +193,22 @@ export function GuestList({ editionId, initial }: { editionId: string; initial: 
 
               {open === r.id && (
                 <div className="mt-3 space-y-3 rounded-[20px] bg-paper p-4 text-[14px]">
+                  {r.status === "confirmado" && links[r.id] && (
+                    <div className="flex flex-wrap gap-2">
+                      {wa && (
+                        <a href={`https://wa.me/${wa}?text=${encodeURIComponent(personalMsg(r, personalUrl(r.id)!))}`} target="_blank" rel="noopener noreferrer"
+                          className="flex h-10 items-center gap-1.5 rounded-full bg-sky-950 px-4 font-medium text-white hover:bg-sky-900">
+                          <IconWhatsApp size={18} /> Mandar link pessoal
+                        </a>
+                      )}
+                      <button onClick={() => copyLink(r)} className="flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-4 font-medium">
+                        <IconCopy size={17} /> {copied === r.id ? "Copiado!" : "Copiar mensagem"}
+                      </button>
+                      <a href={`/c/${links[r.id]}`} target="_blank" rel="noopener noreferrer" className="flex h-10 items-center rounded-full px-3 font-medium text-accent hover:underline">
+                        Ver página
+                      </a>
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {wa && (
                       <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="flex h-10 items-center gap-1.5 rounded-full bg-[#25d366] px-4 font-medium text-[#062b16]">
