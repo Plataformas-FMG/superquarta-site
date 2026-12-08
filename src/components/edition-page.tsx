@@ -1,38 +1,61 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Edition, PublicConfirmed, PublicSponsor } from "@/lib/types";
-import { editionLabel, fmtDay, fmtMonthName, fmtTime, fmtWeekday } from "@/lib/format";
-import { nowMs } from "@/lib/format";
+import { editionLabel, fmtDay, fmtMonthName, fmtTime, fmtWeekday, nowMs } from "@/lib/format";
+import { orgWhatsAppLink } from "@/lib/site";
 import { RsvpForm } from "@/components/rsvp-form";
 import { StickyCta } from "@/components/sticky-cta";
-import {
-  IconArrowRight, IconCalendar, IconClock, IconInstagram, IconMic, IconNavigation, IconPin, IconUsers,
-} from "@/components/icons";
+import { IconArrowRight, IconInstagram, IconNavigation, IconPin, IconUsers, IconWhatsApp } from "@/components/icons";
 
 type Props = { edition: Edition; sponsors: PublicSponsor[]; confirmed: PublicConfirmed[] };
 
-function SectionTitle({ children, id }: { children: React.ReactNode; id?: string }) {
+/** Título de seção: sans leve com uma palavra em serifa itálica. */
+function Heading({ before, accent, after, id, className = "" }: { before?: string; accent: string; after?: string; id?: string; className?: string }) {
   return (
-    <h2 id={id} className="mb-6 flex items-center gap-4 text-[13px] font-extrabold uppercase tracking-[0.32em] text-gold">
-      <span className="shrink-0">{children}</span>
-      <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-gold/50 to-transparent" />
+    <h2 id={id} className={`text-[34px] font-medium leading-[1.08] tracking-[-0.02em] text-ink sm:text-5xl ${className}`}>
+      {before && <>{before} </>}
+      <span className="accent-serif text-accent">{accent}</span>
+      {after && <> {after}</>}
     </h2>
   );
 }
 
-function Ribbon({ text }: { text: string }) {
-  const items = Array.from({ length: 10 }, (_, i) => (
-    <span key={i} className="flex items-center gap-6 pr-6">
-      {text}
-      <span aria-hidden className="size-1.5 rounded-full bg-navy-950/70" />
-    </span>
-  ));
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return <p className="mb-4 text-[12px] font-semibold uppercase tracking-[0.28em] text-ink-soft">{children}</p>;
+}
+
+/** Botão pílula com o círculo da seta, no estilo da referência. */
+function PillLink({
+  href, children, icon, variant = "glass", external,
+}: { href: string; children: React.ReactNode; icon: React.ReactNode; variant?: "solid" | "glass" | "dark" | "outline"; external?: boolean }) {
+  const styles = {
+    solid: "bg-white text-sky-950 hover:bg-[#eef5ff]",
+    glass: "glass text-white hover:bg-white/20",
+    dark: "bg-sky-950 text-white hover:bg-sky-900",
+    outline: "border border-line bg-white text-ink hover:border-accent/50",
+  }[variant];
+  const dot = {
+    solid: "bg-sky-950 text-white",
+    glass: "bg-white/90 text-sky-950",
+    dark: "bg-white text-sky-950",
+    outline: "bg-sky-950 text-white",
+  }[variant];
   return (
-    <div aria-hidden className="relative -mx-6 -rotate-[4deg] overflow-hidden bg-gradient-to-r from-gold-deep via-gold to-[#ffe08a] py-2.5 shadow-[0_10px_30px_-10px_rgb(245_193_79/0.6)]">
-      <div className="ribbon-track flex w-max whitespace-nowrap text-[13px] font-extrabold uppercase tracking-[0.28em] text-navy-950">
-        {items}
-        {items}
-      </div>
+    <a
+      href={href}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className={`group inline-flex h-14 items-center gap-3 rounded-full pl-2 pr-6 text-[15px] font-medium transition-[background-color,border-color,transform] duration-300 active:scale-[0.98] ${styles}`}
+    >
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:translate-x-0.5 ${dot}`}>{icon}</span>
+      {children}
+    </a>
+  );
+}
+
+function Photo({ src, alt, className = "", sizes }: { src: string; alt: string; className?: string; sizes: string }) {
+  return (
+    <div className={`relative overflow-hidden rounded-[28px] bg-line ${className}`}>
+      <Image src={src} alt={alt} fill sizes={sizes} quality={75} className="object-cover" />
     </div>
   );
 }
@@ -43,116 +66,125 @@ export function EditionPage({ edition: e, sponsors, confirmed }: Props) {
   const isPast = end < now;
   const canRsvp = e.rsvp_open && !isPast;
   const mapsQ = encodeURIComponent(e.maps_query || e.address || e.venue_name || "");
-  const tiers = Array.from(
-    sponsors.reduce((m, s) => m.set(s.tier_label || "Apoio", [...(m.get(s.tier_label || "Apoio") ?? []), s]), new Map<string, PublicSponsor[]>()),
-  );
-  const firstBatch = confirmed.slice(0, 15);
-  const rest = confirmed.slice(15);
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQ}`;
+  const wazeUrl = `https://waze.com/ul?q=${mapsQ}&navigate=yes`;
+  const waUrl = orgWhatsAppLink(`Oi! Vim pelo site da Super Quarta ${editionLabel(e.number)} e queria tirar uma dúvida:`);
+
+  const main = sponsors.filter((s) => s.tier === "super");
+  const supporters = sponsors.filter((s) => s.tier !== "super");
+  const talkTime = e.schedule.find((s) => /palestra/i.test(s.title))?.time;
 
   return (
-    <main className="relative">
-      {/* ============ HERO ============ */}
-      <section id="topo" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
+    <main className="relative bg-paper text-ink">
+      {/* ============ PRIMEIRA TELA: céu + deck ============ */}
+      <section id="topo" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden text-white">
         <Image
           src={e.cover_image || "/img/deck-lagoa.jpg"} alt="Deck com piscina e vista para a Lagoa da Conceição"
-          fill priority sizes="100vw" quality={75} className="-z-20 object-cover object-[50%_72%]"
+          fill priority sizes="100vw" quality={80} className="-z-20 object-cover object-bottom"
         />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(4_10_34/0.55)_0%,rgb(4_10_34/0.05)_28%,rgb(4_10_34/0.35)_52%,rgb(4_10_34/0.96)_78%,#040a22_100%)]" />
+        {/* céu: azul profundo no topo, abrindo até a foto; embaixo dissolve no fundo claro */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#0b1f45_0%,rgb(18_48_106/0.94)_30%,rgb(28_70_140/0.7)_55%,rgb(36_87_166/0.15)_74%,rgb(246_248_251/0)_88%,#f6f8fb_100%)]" />
 
-        <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 pt-[max(18px,env(safe-area-inset-top))]">
-          <span className="text-[12px] font-extrabold uppercase tracking-[0.3em] text-white/90">Floripa Mil Grau</span>
-          <span className="rounded-full border border-white/30 bg-navy-950/40 px-3 py-1 text-[12px] font-bold tracking-wider text-white backdrop-blur-sm">
-            Edição {editionLabel(e.number)}
-          </span>
+        <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 pt-[max(18px,env(safe-area-inset-top))] sm:px-8">
+          <Image src="/img/logo-fmg.png" alt="Floripa Mil Grau" width={900} height={329} priority className="h-9 w-auto sm:h-11" />
+          <a href={waUrl} target="_blank" rel="noopener noreferrer" aria-label="Falar com a organização no WhatsApp" title="Falar com a organização"
+            className="glass glass-sky grid size-11 place-items-center rounded-full text-white transition-colors hover:bg-white/20">
+            <IconWhatsApp size={20} />
+          </a>
         </header>
 
-        <div className="mx-auto mt-6 w-full max-w-5xl px-5">
-          <h1 className="rise mx-auto w-[86%] max-w-[480px]">
-            <Image src="/img/logo-super-quarta.webp" alt="Super Quarta" width={900} height={438} priority sizes="(max-width: 600px) 86vw, 480px" className="h-auto w-full drop-shadow-[0_14px_30px_rgb(4_10_34/0.55)]" />
+        <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-5 pt-8 text-center sm:pt-14">
+          <p className="rise glass rounded-full px-3.5 py-1 text-[10px] font-medium uppercase tracking-[0.2em] sm:text-[11px]">
+            Edição {editionLabel(e.number)} · {e.title}
+          </p>
+
+          <h1 className="rise rise-2 mt-5 w-[68%] max-w-[400px]">
+            <Image src="/img/logo-super-quarta.webp" alt="Super Quarta" width={900} height={438} priority sizes="(max-width: 600px) 68vw, 400px" className="h-auto w-full drop-shadow-[0_18px_30px_rgb(6_18_48/0.45)]" />
           </h1>
-          <div className="rise rise-2 mt-5">
-            <Ribbon text={e.title} />
+
+          <p className="rise rise-2 mt-5 max-w-xl text-[21px] font-light leading-[1.25] tracking-[-0.01em] sm:text-[30px]">
+            Negócios e conexões com a melhor vista da <span className="accent-serif text-accent-light">Lagoa</span>
+          </p>
+
+          <p className="rise rise-3 mt-5 text-[17px] font-medium sm:text-[19px]">
+            {fmtWeekday(e.starts_at).replace(/^./, (c) => c.toUpperCase()).replace("-Feira", "-feira")}, {Number(fmtDay(e.starts_at))} de {fmtMonthName(e.starts_at)}
+          </p>
+          <p className="rise rise-3 mt-1 text-[14px] text-white/80 sm:text-[15px]">
+            A partir das {fmtTime(e.starts_at)}{e.venue_name ? ` · ${e.venue_name}` : ""}
+          </p>
+
+          <div className="rise rise-3 mt-8 flex w-full flex-col items-center gap-3">
+            {canRsvp ? (
+              <PillLink href="#confirmar" variant="solid" icon={<IconArrowRight size={18} />}>
+                Confirmar presença
+              </PillLink>
+            ) : (
+              <p className="glass rounded-full px-6 py-3 text-[15px] font-medium">
+                {isPast ? "Essa edição já rolou. Fica de olho na próxima!" : "Confirmações encerradas."}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="glass glass-sky inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-medium hover:bg-white/20">
+                <IconPin size={17} /> Google Maps
+              </a>
+              <a href={wazeUrl} target="_blank" rel="noopener noreferrer" className="glass glass-sky inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-medium hover:bg-white/20">
+                <IconNavigation size={17} /> Waze
+              </a>
+
+            </div>
           </div>
         </div>
 
-        <div className="mx-auto mt-auto w-full max-w-5xl px-5 pb-10 pt-16">
-          <div className="rise rise-3">
-            <dl className="space-y-3.5 md:flex md:gap-12 md:space-y-0 md:whitespace-nowrap">
-              <div className="flex items-center gap-3.5">
-                <IconCalendar size={26} className="shrink-0 text-gold" />
-                <div>
-                  <dt className="sr-only">Data</dt>
-                  <dd className="text-[22px] font-black uppercase leading-none tracking-tight">
-                    {fmtDay(e.starts_at)} de {fmtMonthName(e.starts_at)}
-                  </dd>
-                  <dd className="mt-1 text-[12px] font-semibold uppercase tracking-[0.25em] text-mist">{fmtWeekday(e.starts_at)}</dd>
-                </div>
-              </div>
-              <div className="flex items-center gap-3.5">
-                <IconClock size={26} className="shrink-0 text-gold" />
-                <div>
-                  <dt className="sr-only">Horário</dt>
-                  <dd className="text-[22px] font-black uppercase leading-none">A partir das {fmtTime(e.starts_at)}</dd>
-                </div>
-              </div>
-              {e.venue_name && (
-                <div className="flex items-center gap-3.5">
-                  <IconPin size={26} className="shrink-0 text-gold" />
-                  <div>
-                    <dt className="sr-only">Local</dt>
-                    <dd className="text-[22px] font-black uppercase leading-none">{e.venue_name.replace(/^Mansão\s+/i, "")}</dd>
-                    <dd className="mt-1 text-[12px] font-semibold uppercase tracking-[0.25em] text-mist">
-                      {/^Mansão/i.test(e.venue_name) ? "Mansão · Lagoa da Conceição" : "Florianópolis"}
-                    </dd>
-                  </div>
-                </div>
-              )}
-            </dl>
-
-            <div className="mt-8 md:w-[360px]">
-              {canRsvp ? (
-                <a href="#confirmar" className="group flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-blue text-lg font-extrabold text-white shadow-[0_14px_32px_-10px_rgb(31_143_255/0.95)] transition-[transform,background-color] duration-200 hover:bg-blue-strong active:scale-[0.98]">
-                  Confirmar presença
-                  <IconArrowRight size={22} className="transition-transform duration-300 group-hover:translate-x-1" />
-                </a>
+        {/* patrocínio principal já na primeira tela */}
+        {main[0] && (
+          <div className="mx-auto mt-auto w-full max-w-6xl px-5 pb-8 pt-12 sm:px-8">
+            <div className="mx-auto flex w-fit items-center gap-4 rounded-full bg-sky-950/85 py-2.5 pl-5 pr-6 shadow-[0_12px_40px_-12px_rgb(6_18_48/0.6)] backdrop-blur">
+              <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/70">Patrocínio</span>
+              {main[0].logo_url ? (
+                <Image src={main[0].logo_url} alt={main[0].name} width={300} height={100} className="h-8 w-auto sm:h-9" />
               ) : (
-                <p className="rounded-2xl border border-white/20 bg-navy-900/70 p-4 text-center font-bold">
-                  {isPast ? "Essa edição já rolou. Fica de olho na próxima!" : "Confirmações encerradas."}
-                </p>
-              )}
-              {confirmed.length > 0 && (
-                <a href="#confirmados" className="mt-3 flex items-center justify-center gap-2 text-[15px] font-semibold text-mist hover:text-white">
-                  <IconUsers size={18} /> <span className="tabular">{confirmed.length}</span> já confirmaram
-                </a>
+                <span className="font-semibold">{main[0].name}</span>
               )}
             </div>
+          </div>
+        )}
+      </section>
+
+      {/* ============ SOBRE ============ */}
+      <section className="mx-auto max-w-6xl px-5 pt-16 sm:px-8 md:pt-28">
+        <div className="md:grid md:grid-cols-[1.05fr_1fr] md:items-center md:gap-16">
+          <div>
+            <Eyebrow>Toda segunda quarta-feira do mês</Eyebrow>
+            <Heading before="Se você não for, só você não" accent="vai" />
+            <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-ink-soft sm:text-[17px]">
+              Lideranças e decisores da região, a melhor vista da Lagoa, almoço assinado pela Trattoria Carbone e open bar.
+              Sem formalidade e sem crachá: um clima leve, pra você ficar à vontade e as conexões acontecerem naturalmente.
+            </p>
+          </div>
+          <div className="mt-8 grid grid-cols-3 gap-2 md:mt-0 md:grid-cols-[1.4fr_1fr] md:gap-3">
+            <Photo src="/img/conversa.jpg" alt="Convidados conversando no deck" className="aspect-[3/4] md:row-span-2 md:aspect-auto" sizes="(max-width: 768px) 33vw, 30vw" />
+            <Photo src="/img/sol-mansao.jpg" alt="A mansão sob o sol" className="aspect-[3/4]" sizes="(max-width: 768px) 33vw, 20vw" />
+            <Photo src="/img/deck-mirante.jpg" alt="Deck com vista" className="aspect-[3/4] md:aspect-square" sizes="(max-width: 768px) 33vw, 20vw" />
           </div>
         </div>
       </section>
 
-      {/* ============ SOBRE + PROGRAMAÇÃO ============ */}
-      <section className="mx-auto max-w-5xl px-5 pt-14 md:grid md:grid-cols-[1fr_1.1fr] md:gap-16 md:pt-24">
-        <div>
-          <p className="text-[26px] font-extrabold leading-[1.15] tracking-tight md:text-4xl">
-            Encontro de <span className="text-blue-soft">negócios, networking e conexões</span> entre empresários e lideranças da Grande Florianópolis.
-          </p>
-          <p className="mt-4 text-[17px] leading-relaxed text-mist">
-            Toda segunda quarta-feira do mês, o Floripa Mil Grau junta quem faz a Ilha andar. Almoço bom, conversa franca e aquele after que ninguém quer perder.
-          </p>
-          <p className="mt-6 rounded-2xl border border-gold/40 bg-gold/[0.07] p-4 text-[15px] font-semibold leading-snug text-[#ffe3a3]">
-            Credenciamento obrigatório: só entra quem tá na lista.
-          </p>
-        </div>
-
-        <div className="mt-14 md:mt-0">
-          <SectionTitle>Programação</SectionTitle>
-          <ol className="divide-y divide-white/10">
+      {/* ============ PROGRAMAÇÃO ============ */}
+      <section className="mx-auto max-w-6xl px-5 pt-16 sm:px-8 md:pt-24">
+        <div className="md:grid md:grid-cols-[1fr_1.4fr] md:gap-16">
+          <div>
+            <Eyebrow>Programação</Eyebrow>
+            <h2 className="text-[28px] font-medium leading-[1.1] tracking-[-0.02em] sm:text-4xl">
+              Do almoço ao <span className="accent-serif text-accent">pôr do sol</span>
+            </h2>
+          </div>
+          <ol className="mt-6 overflow-hidden rounded-3xl border border-line bg-white md:mt-0">
             {e.schedule.map((s, i) => (
-              <li key={i} className="grid grid-cols-[6.5rem_1fr] gap-4 py-4 first:pt-0">
-                <span className="pt-0.5 text-[15px] font-black uppercase leading-tight text-gold">{s.time}</span>
-                <div>
-                  <p className="text-[18px] font-bold leading-snug">{s.title}</p>
-                  {s.detail && <p className="mt-1 text-[15px] leading-snug text-mist">{s.detail}</p>}
+              <li key={i} className="grid grid-cols-[5.25rem_1fr] items-baseline gap-3 border-b border-line px-4 py-3.5 last:border-b-0 sm:grid-cols-[7rem_1fr] sm:px-6">
+                <span className="text-[13px] font-semibold uppercase tracking-wide text-accent">{s.time}</span>
+                <div className="min-w-0">
+                  <p className="text-[15px] font-medium leading-snug sm:text-[16px]">{s.title}</p>
+                  {s.detail && <p className="mt-0.5 text-[13px] leading-snug text-ink-soft sm:text-[14px]">{s.detail}</p>}
                 </div>
               </li>
             ))}
@@ -162,160 +194,128 @@ export function EditionPage({ edition: e, sponsors, confirmed }: Props) {
 
       {/* ============ PALESTRANTE ============ */}
       {e.speaker_name && (
-        <section className="mx-auto max-w-5xl px-5 pt-16 md:pt-24">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-strong via-[#0a4fb8] to-navy-800 p-6 shadow-[0_30px_60px_-30px_rgb(11_111_224/0.8)] sm:p-10">
-            <IconMic size={160} strokeWidth={1.2} className="pointer-events-none absolute -bottom-6 -right-8 text-white/10" />
-            <p className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-[0.3em] text-gold">
-              Palestra {e.schedule.find((s) => /palestra/i.test(s.title))?.time ? `· ${e.schedule.find((s) => /palestra/i.test(s.title))?.time}` : ""}
-            </p>
-            <h2 className="mt-3 text-[40px] font-black uppercase leading-[0.95] tracking-tight sm:text-6xl">{e.speaker_name}</h2>
-            {e.speaker_role && <p className="mt-2 text-lg font-semibold text-blue-soft">{e.speaker_role}</p>}
-            {e.speaker_topic && <p className="mt-5 max-w-xl text-[19px] font-semibold leading-snug text-white/95">{e.speaker_topic}</p>}
+        <section className="mx-auto max-w-6xl px-5 pt-14 sm:px-8 md:pt-20">
+          <div className="relative isolate mx-auto flex aspect-[10/11] max-w-md flex-col justify-end overflow-hidden rounded-[28px] bg-sky-950 p-6 text-white sm:p-8 md:max-w-none md:aspect-[21/9] md:p-12">
+            <Image
+              src={e.speaker_photo || "/img/lagoa-panorama.jpg"} alt={e.speaker_photo ? e.speaker_name : ""} fill
+              sizes="(max-width: 768px) 100vw, 1150px" quality={78}
+              className="-z-20 object-cover object-[50%_18%] md:object-[70%_25%]"
+            />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(11_31_69/0)_30%,rgb(11_31_69/0.85)_68%,#0b1f45_100%)] md:bg-[linear-gradient(90deg,#0b1f45_0%,rgb(11_31_69/0.85)_38%,rgb(11_31_69/0)_70%)]" />
+            <div className="md:max-w-[46%]">
+              <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-white/70">Palestra{talkTime ? ` · ${talkTime}` : ""}</p>
+              <h2 className="mt-2 text-[32px] font-medium leading-[1.02] tracking-[-0.02em] sm:text-5xl">
+                {e.speaker_name.split(" ").slice(0, -1).join(" ")}{" "}
+                <span className="accent-serif text-accent-light">{e.speaker_name.split(" ").slice(-1)}</span>
+              </h2>
+              {e.speaker_role && <p className="mt-2 text-[15px] text-white/80">{e.speaker_role}</p>}
+              {e.speaker_topic && <p className="mt-3 text-[16px] font-light leading-snug sm:text-[18px]">{e.speaker_topic}</p>}
+            </div>
           </div>
         </section>
       )}
 
-      {/* ============ FOTOS ============ */}
-      <section className="pt-16 md:pt-24" aria-label="Fotos da Super Quarta">
-        <div className="mx-auto max-w-5xl px-5">
-          <SectionTitle>Como é a Super Quarta</SectionTitle>
+      {/* ============ COMO CHEGAR ============ */}
+      <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8 md:pt-28" aria-labelledby="local">
+        <div className="relative isolate flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-[28px] p-6 text-white sm:aspect-[21/9] sm:p-10">
+          <Image src="/img/como-chegar.jpg" alt="Vista da Lagoa da Conceição e das dunas a partir do mirante" fill sizes="(max-width: 1200px) 100vw, 1150px" quality={75} className="-z-20 object-cover object-[50%_60%]" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(11_31_69/0)_25%,rgb(11_31_69/0.55)_60%,rgb(11_31_69/0.92)_100%)]" />
+          <p className="text-[12px] font-medium uppercase tracking-[0.28em] text-white/75">Como chegar</p>
+          <h2 id="local" className="mt-2 text-[30px] font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+            {e.venue_name?.endsWith("Lagoa") ? (
+              <>{e.venue_name.replace(/Lagoa$/, "")}<span className="accent-serif text-accent-light">Lagoa</span></>
+            ) : (
+              e.venue_name ?? "Local"
+            )}
+          </h2>
+          {e.address && <p className="mt-2 max-w-md text-[14px] leading-snug text-white/85 sm:text-[16px]">{e.address}</p>}
         </div>
-        <div className="mx-auto flex max-w-5xl snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:grid md:grid-cols-4 md:overflow-visible">
+        {e.access_notes && (
+          <p className="mt-4 flex gap-3 rounded-2xl border border-line bg-white p-4 text-[15px] leading-snug">
+            <IconNavigation size={20} className="mt-0.5 shrink-0 text-accent" />
+            {e.access_notes}
+          </p>
+        )}
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:max-w-md">
           {[
-            ["/img/networking-1.jpg", "Convidados conversando no deck"],
-            ["/img/mansao.jpg", "Networking em frente à mansão"],
-            ["/img/vista-lagoa.jpg", "Vista da Lagoa da Conceição e das dunas"],
-            ["/img/equipe-deck.jpg", "Equipe Floripa Mil Grau no deck"],
-          ].map(([src, alt]) => (
-            <div key={src} className="relative aspect-[3/4] w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-navy-800 md:w-auto">
-              <Image src={src} alt={alt} fill sizes="(max-width: 768px) 72vw, 25vw" quality={70} className="object-cover" />
-            </div>
+            [mapsUrl, "/img/app-google-maps.png", "Google Maps"],
+            [wazeUrl, "/img/app-waze.png", "Waze"],
+          ].map(([href, icon, label]) => (
+            <a key={label} href={href} target="_blank" rel="noopener noreferrer"
+              className="flex h-14 items-center justify-center gap-2.5 rounded-full border border-line bg-white text-[15px] font-medium text-ink transition-colors hover:border-accent/50 active:scale-[0.98]">
+              <Image src={icon} alt="" width={28} height={28} className="size-7 rounded-md" />
+              {label}
+            </a>
           ))}
         </div>
       </section>
 
-      {/* ============ LOCAL ============ */}
-      <section className="mx-auto max-w-5xl px-5 pt-16 md:pt-24" aria-labelledby="local">
-        <SectionTitle id="local">Como chegar</SectionTitle>
-        <div className="md:grid md:grid-cols-2 md:gap-10">
-          <div>
-            <p className="text-[26px] font-black uppercase leading-tight">{e.venue_name}</p>
-            {e.address && <p className="mt-2 text-[17px] leading-snug text-mist">{e.address}</p>}
-            {e.access_notes && (
-              <p className="mt-5 flex gap-3 rounded-2xl border border-gold/40 bg-gold/[0.07] p-4 text-[16px] font-semibold leading-snug text-[#ffe3a3]">
-                <IconNavigation size={20} className="mt-0.5 shrink-0 text-gold" />
-                {e.access_notes}
-              </p>
-            )}
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <a href={`https://www.google.com/maps/search/?api=1&query=${mapsQ}`} target="_blank" rel="noopener noreferrer"
-                className="flex h-14 items-center justify-center gap-2 rounded-xl bg-white text-[16px] font-extrabold text-navy-950 active:scale-[0.98]">
-                <IconPin size={20} /> Google Maps
-              </a>
-              <a href={`https://waze.com/ul?q=${mapsQ}&navigate=yes`} target="_blank" rel="noopener noreferrer"
-                className="flex h-14 items-center justify-center gap-2 rounded-xl border border-white/25 text-[16px] font-extrabold text-white active:scale-[0.98]">
-                <IconNavigation size={20} /> Waze
-              </a>
+      {/* ============ PATROCÍNIO ============ */}
+      {sponsors.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8 md:pt-28">
+          {main.length > 0 && <p className="mb-4 text-center text-[12px] font-medium uppercase tracking-[0.28em] text-ink-soft">Patrocínio</p>}
+          {main.map((s) => (
+            <div key={s.id} className="flex flex-col items-center gap-5 rounded-[28px] bg-[linear-gradient(160deg,#0b1f45,#12306a_60%,#2457a6)] px-6 py-10 text-center text-white sm:py-14">
+              {s.logo_url ? (
+                <Image src={s.logo_url} alt={s.name} width={600} height={200} className="h-auto w-[70%] max-w-[360px]" />
+              ) : (
+                <p className="text-3xl font-semibold">{s.name}</p>
+              )}
+              {s.url && (
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-[14px] text-white/80 underline-offset-4 hover:underline">
+                  Conheça o {s.name}
+                </a>
+              )}
             </div>
-          </div>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-navy-800 md:mt-0">
-            <iframe
-              title={`Mapa: ${e.venue_name ?? "local do evento"}`}
-              src={`https://www.google.com/maps?q=${mapsQ}&output=embed`}
-              loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-              className="aspect-[4/3] h-auto w-full border-0 [filter:saturate(0.85)]"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ============ PATROCINADORES ============ */}
-      {tiers.length > 0 && (
-        <section className="mx-auto max-w-5xl px-5 pt-16 md:pt-24">
-          <SectionTitle>Quem faz acontecer</SectionTitle>
-          <div className="space-y-8">
-            {tiers.map(([label, list]) => (
-              <div key={label}>
-                <h3 className="mb-3 text-[12px] font-bold uppercase tracking-[0.28em] text-mist">{label}</h3>
-                <ul className={`grid gap-3 ${list.some((s) => s.tier === "super") ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
-                  {list.map((s) => {
-                    const inner = s.logo_url ? (
-                      <Image src={s.logo_url} alt={s.name} width={360} height={120} className={`h-auto w-auto object-contain ${s.tier === "super" ? "max-h-20" : "max-h-12"}`} />
-                    ) : (
-                      <span className={`text-center font-black uppercase leading-tight tracking-tight ${s.tier === "super" ? "text-2xl" : "text-[17px]"}`}>{s.name}</span>
-                    );
-                    return (
-                      <li key={s.id}>
-                        {s.url ? (
-                          <a href={s.url} target="_blank" rel="noopener noreferrer" className={`flex items-center justify-center rounded-2xl border border-white/10 bg-navy-900 px-4 ${s.tier === "super" ? "h-32" : "h-24"}`}>{inner}</a>
-                        ) : (
-                          <div className={`flex items-center justify-center rounded-2xl border border-white/10 bg-navy-900 px-4 ${s.tier === "super" ? "h-32" : "h-24"}`}>{inner}</div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
+          ))}
+          {supporters.length > 0 && (
+            <div className="mt-10">
+              <p className="mb-4 text-center text-[12px] font-medium uppercase tracking-[0.28em] text-ink-soft">Apoio</p>
+              <ul className="grid grid-cols-2 gap-3 sm:mx-auto sm:max-w-2xl">
+                {supporters.map((s) => {
+                  const dark = /carbone/i.test(s.name);
+                  const inner = s.logo_url ? (
+                    <Image src={s.logo_url} alt={s.name} width={dark ? 338 : 700} height={dark ? 144 : 192} className={dark ? "h-full w-full object-cover" : "h-auto max-h-11 w-auto max-w-[82%] object-contain"} />
+                  ) : (
+                    <span className="text-[17px] font-medium">{s.name}</span>
+                  );
+                  const cls = `flex h-20 items-center justify-center overflow-hidden rounded-2xl sm:h-24 ${dark ? "bg-[#5d1e18]" : "border border-line bg-white"}`;
+                  return (
+                    <li key={s.id}>
+                      {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a> : <div className={cls}>{inner}</div>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 
-      {/* ============ CONFIRMADOS ============ */}
-      <section id="confirmados" className="mx-auto max-w-5xl scroll-mt-6 px-5 pt-16 md:pt-24">
-        <SectionTitle>Quem já confirmou</SectionTitle>
-        {confirmed.length === 0 ? (
-          <p className="text-[17px] text-mist">Ninguém ainda. Bora ser o primeiro?</p>
-        ) : (
-          <>
-            <p className="mb-5 text-[17px] text-mist">
-              <strong className="tabular text-2xl font-black text-white">{confirmed.length}</strong> pessoas na lista. Olha quem vai estar lá:
-            </p>
-            <ol className="grid gap-x-8 sm:grid-cols-2">
-              {firstBatch.map((p, i) => (
-                <li key={i} className="flex items-baseline gap-3 border-b border-white/[0.08] py-3">
-                  <span className="tabular w-7 shrink-0 text-right text-[13px] font-bold text-blue-soft/70">{i + 1}</span>
-                  <span className="min-w-0">
-                    <span className="block font-bold leading-snug">{p.full_name}</span>
-                    {p.company && <span className="block truncate text-[14px] text-mist">{p.company}</span>}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {rest.length > 0 && (
-              <details className="group mt-1">
-                <summary className="flex h-12 cursor-pointer list-none items-center justify-center rounded-xl border border-white/15 text-[15px] font-bold text-white group-open:hidden">
-                  Ver todos os {confirmed.length}
-                </summary>
-                <ol start={16} className="grid gap-x-8 sm:grid-cols-2">
-                  {rest.map((p, i) => (
-                    <li key={i} className="flex items-baseline gap-3 border-b border-white/[0.08] py-3">
-                      <span className="tabular w-7 shrink-0 text-right text-[13px] font-bold text-blue-soft/70">{i + 16}</span>
-                      <span className="min-w-0">
-                        <span className="block font-bold leading-snug">{p.full_name}</span>
-                        {p.company && <span className="block truncate text-[14px] text-mist">{p.company}</span>}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            )}
-          </>
-        )}
-      </section>
+      {/* ============ CONFIRMADOS: a lista só abre depois de confirmar ============ */}
+      {confirmed.length > 0 && (
+        <section id="confirmados" className="mx-auto max-w-xl px-5 pt-20 text-center md:pt-28">
+          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-[14px] text-ink-soft">
+            <IconUsers size={18} className="text-accent" />
+            <strong className="tabular font-semibold text-ink">{confirmed.length}</strong> pessoas já confirmaram
+          </p>
+          <p className="mx-auto mt-3 max-w-sm text-[14px] leading-snug text-ink-soft">
+            A lista de quem vai aparece depois que você confirmar a sua presença.
+          </p>
+        </section>
+      )}
 
       {/* ============ FORMULÁRIO ============ */}
       {canRsvp && (
-        <section id="confirmar" className="mx-auto max-w-xl scroll-mt-4 px-4 pt-16 md:pt-24">
-          <div className="px-1">
-            <h2 className="text-[34px] font-black uppercase leading-[0.95] tracking-tight sm:text-5xl">
-              Confirmar <span className="text-blue">presença</span>
-            </h2>
-            <p className="mt-3 text-[17px] leading-snug text-mist">
-              Leva um minutinho, ô querido. Só entra quem tá na lista, então confirma aqui pra garantir teu nome no credenciamento.
+        <section id="confirmar" className="mx-auto max-w-xl scroll-mt-4 px-4 pt-10 md:pt-14">
+          <div className="px-1 text-center">
+            <Eyebrow>Leva um minutinho</Eyebrow>
+            <Heading before="Confirmar" accent="presença" />
+            <p className="mx-auto mt-4 max-w-md text-[16px] leading-relaxed text-ink-soft">
+              Só entra quem está na lista. Confirme aqui pra garantir seu nome no credenciamento.
             </p>
           </div>
-          <div className="mt-6">
+          <div className="mt-8">
             <RsvpForm editionId={e.id} editionSlug={e.slug} editionNumber={e.number} open={canRsvp} />
           </div>
         </section>
@@ -323,25 +323,32 @@ export function EditionPage({ edition: e, sponsors, confirmed }: Props) {
 
       {/* ============ COLABORE ============ */}
       {e.contribution_note && (
-        <section className="mx-auto max-w-xl px-5 pt-14">
-          <div className="rounded-2xl border border-white/10 bg-navy-900 p-5">
-            <p className="text-[13px] font-extrabold uppercase tracking-[0.3em] text-gold">Pix da raça</p>
-            <p className="mt-2 text-[17px] font-semibold leading-snug">{e.contribution_note}</p>
+        <section className="mx-auto max-w-xl px-5 pt-12">
+          <div className="rounded-3xl border border-line bg-white p-6 text-center">
+            <p className="text-[12px] font-medium uppercase tracking-[0.28em] text-ink-soft">Pix da raça</p>
+            <p className="mt-2 text-[17px] leading-snug">{e.contribution_note}</p>
           </div>
         </section>
       )}
 
-      <footer className="mx-auto mt-20 max-w-5xl border-t border-white/10 px-5 pb-32 pt-8 text-[14px] text-mist md:pb-12">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p>
-            <strong className="font-extrabold text-white">Super Quarta</strong> é um evento do Floripa Mil Grau.
-          </p>
-          <div className="flex items-center gap-5">
-            <a href="https://instagram.com/floripamilgrau" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 font-semibold hover:text-white">
-              <IconInstagram size={18} /> @floripamilgrau
+      {/* ============ RODAPÉ ============ */}
+      <footer className="mt-24 bg-sky-950 text-white">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-8 px-5 pb-32 pt-14 text-center sm:px-8 md:flex-row md:justify-between md:pb-14 md:text-left">
+          <div className="flex flex-col items-center gap-4 md:flex-row md:gap-6">
+            <Image src="/img/logo-fmg-mascara.png" alt="Floripa Mil Grau" width={600} height={648} className="h-20 w-auto" />
+            <p className="max-w-xs text-[15px] leading-relaxed text-white/75">
+              A <strong className="font-semibold text-white">Super Quarta</strong> é um evento do Floripa Mil Grau.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[14px] text-white/80">
+            <a href={waUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-white">
+              <IconWhatsApp size={17} /> Organização
             </a>
-            <Link href="/edicoes" className="font-semibold hover:text-white">Edições</Link>
-            <Link href="/equipe" className="font-semibold hover:text-white">Equipe</Link>
+            <a href="https://instagram.com/floripamilgrau" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-white">
+              <IconInstagram size={17} /> @floripamilgrau
+            </a>
+            <Link href="/edicoes" className="hover:text-white">Edições</Link>
+            <Link href="/equipe" className="hover:text-white">Equipe</Link>
           </div>
         </div>
       </footer>

@@ -315,9 +315,17 @@ end $$;
 revoke all on function public.submit_rsvp from public, anon;
 grant execute on function public.submit_rsvp to authenticated, service_role;
 
--- funções de helper: não precisam ser chamadas de fora
-revoke all on function public.is_staff from public, anon;
-grant execute on function public.is_staff to authenticated, service_role;
+-- is_staff é usada dentro das policies (inclusive para o visitante anônimo, onde retorna false)
+grant execute on function public.is_staff to anon, authenticated, service_role;
+
+-- ---------- permissões explícitas (o RLS continua decidindo as linhas) ----------
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.editions to anon;
+grant select, insert, update, delete on
+  public.editions, public.people, public.rsvps, public.sponsors, public.costs to authenticated;
+grant select on public.staff to authenticated;
+grant all on all tables in schema public to service_role;
+revoke all on public.people, public.rsvps, public.sponsors, public.costs, public.staff, public.rate_limits from anon;
 
 -- ---------- updated_at ----------
 create or replace function public.touch_updated_at()

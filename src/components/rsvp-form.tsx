@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { submitRsvp, type RsvpState } from "@/app/actions/rsvp";
 import { IconAlert, IconArrowRight } from "@/components/icons";
+import { INVITERS, INVITER_OTHER } from "@/lib/site";
 
 type Props = { editionId: string; editionSlug: string; editionNumber: number; open: boolean };
 
@@ -18,8 +19,8 @@ function maskPhone(v: string) {
 }
 
 const inputCls =
-  "block w-full h-14 rounded-xl border border-[#c9d5ef] bg-white px-4 text-[16px] text-ink placeholder:text-[#7d8bb0] " +
-  "transition-[border-color,box-shadow] duration-200 focus:border-blue focus:outline-none focus:ring-4 focus:ring-blue/20 " +
+  "block w-full h-14 rounded-2xl border border-line bg-paper px-4 text-[16px] text-ink placeholder:text-[#7d8bb0] " +
+  "transition-[border-color,box-shadow] duration-200 focus:border-accent focus:bg-white focus:outline-none focus:ring-4 focus:ring-accent/15 " +
   "aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/15";
 
 function Field({
@@ -27,7 +28,7 @@ function Field({
 }: { label: string; hint?: string; error?: string; children: React.ReactNode; htmlFor: string }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-[15px] font-bold text-ink">
+      <label htmlFor={htmlFor} className="block text-[15px] font-medium text-ink">
         {label}
         {hint && <span className="ml-1.5 font-medium text-ink-soft">{hint}</span>}
       </label>
@@ -45,14 +46,19 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
   const [state, action, pending] = useActionState<RsvpState, FormData>(submitRsvp, {});
   const [phone, setPhone] = useState("");
   const startedRef = useRef<HTMLInputElement>(null);
-  const invitedRef = useRef<HTMLInputElement>(null);
+  const invitedRef = useRef<HTMLSelectElement>(null);
+  const invitedOtherRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // anti-robô: marca quando o formulário apareceu
     if (startedRef.current && !startedRef.current.value) startedRef.current.value = String(Date.now());
     // link de convite: superquarta.../?convite=Clen
-    const c = new URLSearchParams(window.location.search).get("convite");
-    if (c && invitedRef.current && !invitedRef.current.value) invitedRef.current.value = c.slice(0, 60);
+    const c = new URLSearchParams(window.location.search).get("convite")?.trim().slice(0, 60);
+    if (c && invitedRef.current && !invitedRef.current.value) {
+      const match = INVITERS.find((o) => o.localeCompare(c, "pt-BR", { sensitivity: "base" }) === 0);
+      invitedRef.current.value = match ?? INVITER_OTHER;
+      if (!match && invitedOtherRef.current) invitedOtherRef.current.value = c;
+    }
   }, []);
 
   const fe = state.fieldErrors ?? {};
@@ -68,7 +74,7 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
   }
 
   return (
-    <form action={action} className="space-y-5 rounded-3xl bg-paper p-5 text-ink shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] sm:p-8" noValidate>
+    <form action={action} className="space-y-5 rounded-[28px] border border-line bg-white p-5 text-ink shadow-[0_30px_70px_-40px_rgb(11_31_69/0.45)] sm:p-8" noValidate>
       <input type="hidden" name="edition_id" value={editionId} />
       <input type="hidden" name="edition_slug" value={editionSlug} />
       <input type="hidden" name="edition_number" value={editionNumber} />
@@ -81,16 +87,28 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
       </div>
 
       <Field label="Quem te convidou?" htmlFor="invited_by" error={fe.invited_by}>
-        <input
-          id="invited_by" name="invited_by" className={inputCls} placeholder="Nome de quem te chamou"
-          autoComplete="off" ref={invitedRef} defaultValue={v.invited_by}
-          aria-invalid={!!fe.invited_by} required
-        />
+        <div className="group space-y-2">
+          <select
+            id="invited_by" name="invited_by" ref={invitedRef} required aria-invalid={!!fe.invited_by}
+            defaultValue={v.invited_by ? (INVITERS.includes(v.invited_by) ? v.invited_by : INVITER_OTHER) : ""}
+            className={`${inputCls} appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='20'%20height='20'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2355678a'%20stroke-width='2'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E")] bg-[position:right_1rem_center] bg-no-repeat pr-11 invalid:text-[#7d8bb0]`}
+          >
+            <option value="" disabled>Escolha um nome</option>
+            {INVITERS.map((o) => <option key={o} value={o}>{o}</option>)}
+            <option value={INVITER_OTHER}>Outra pessoa</option>
+          </select>
+          <input
+            name="invited_by_other" ref={invitedOtherRef} aria-label="Nome de quem te convidou"
+            defaultValue={v.invited_by && !INVITERS.includes(v.invited_by) ? v.invited_by : undefined}
+            className={`${inputCls} hidden group-has-[option[value=outro]:checked]:block`}
+            placeholder="Nome de quem te convidou" autoComplete="off"
+          />
+        </div>
       </Field>
 
       <Field label="Nome completo" htmlFor="full_name" error={fe.full_name}>
         <input
-          id="full_name" name="full_name" className={inputCls} placeholder="Como tá no teu documento"
+          id="full_name" name="full_name" className={inputCls} placeholder="Seu nome completo"
           autoComplete="name" autoCapitalize="words" defaultValue={v.full_name} aria-invalid={!!fe.full_name} required
         />
       </Field>
@@ -107,7 +125,7 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
         <div className="relative">
           <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[16px] font-semibold text-ink-soft">@</span>
           <input
-            id="instagram" name="instagram" className={`${inputCls} pl-9`} placeholder="teuperfil"
+            id="instagram" name="instagram" className={`${inputCls} pl-9`} placeholder="seuperfil"
             autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={v.instagram}
           />
         </div>
@@ -115,14 +133,14 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Empresa" htmlFor="company">
-          <input id="company" name="company" className={inputCls} placeholder="Onde tu trabalhas" autoComplete="organization" defaultValue={v.company} />
+          <input id="company" name="company" className={inputCls} placeholder="Onde você trabalha" autoComplete="organization" defaultValue={v.company} />
         </Field>
         <Field label="Cargo" htmlFor="job_title">
           <input id="job_title" name="job_title" className={inputCls} placeholder="Ex.: sócio, diretor" autoComplete="organization-title" defaultValue={v.job_title} />
         </Field>
       </div>
 
-      <Field label="Quem tu convidaria pra Super Quarta?" hint="(opcional)" htmlFor="would_invite">
+      <Field label="Quem você convidaria pra Super Quarta?" hint="(opcional)" htmlFor="would_invite">
         <textarea
           id="would_invite" name="would_invite" rows={2} defaultValue={v.would_invite}
           className={`${inputCls} h-auto min-h-[88px] py-3.5 leading-snug`} placeholder="Nome e, se quiser, o contato"
@@ -131,7 +149,7 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
 
       <div>
         <label
-          className={`flex cursor-pointer items-start gap-3.5 rounded-xl border bg-white p-4 transition-colors has-[:checked]:border-blue has-[:checked]:bg-[#eaf4ff] ${fe.consent ? "border-danger" : "border-[#c9d5ef]"}`}
+          className={`flex cursor-pointer items-start gap-3.5 rounded-2xl border bg-paper p-4 transition-colors has-[:checked]:border-accent has-[:checked]:bg-[#eaf4ff] ${fe.consent ? "border-danger" : "border-line"}`}
         >
           <input
             type="checkbox" name="consent" required defaultChecked={false}
@@ -154,13 +172,17 @@ export function RsvpForm({ editionId, editionSlug, editionNumber, open }: Props)
 
       <button
         type="submit" disabled={pending}
-        className="group flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-blue text-lg font-extrabold text-white shadow-[0_12px_28px_-10px_rgb(31_143_255/0.9)] transition-[transform,background-color] duration-200 active:scale-[0.98] hover:bg-blue-strong disabled:cursor-wait disabled:opacity-70"
+        className="group flex h-16 w-full items-center justify-center gap-3 rounded-full bg-sky-950 text-[17px] font-medium text-white shadow-[0_16px_32px_-14px_rgb(11_31_69/0.8)] transition-[transform,background-color] duration-200 active:scale-[0.98] hover:bg-sky-900 disabled:cursor-wait disabled:opacity-70"
       >
         {pending ? "Confirmando…" : "Confirmar presença"}
-        {!pending && <IconArrowRight size={22} className="transition-transform duration-300 ease-out group-hover:translate-x-1" />}
+        {!pending && (
+          <span className="flex size-9 items-center justify-center rounded-full bg-white text-sky-950 transition-transform duration-300 group-hover:translate-x-0.5">
+            <IconArrowRight size={18} />
+          </span>
+        )}
       </button>
       <p className="text-center text-[13px] leading-snug text-ink-soft">
-        Teu telefone e Instagram ficam só com a organização. Na página aparece apenas nome e empresa.
+        Seu telefone e Instagram ficam só com a organização. Na página aparece apenas nome e empresa.
       </p>
     </form>
   );

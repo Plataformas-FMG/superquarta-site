@@ -1,7 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -16,8 +16,8 @@ export type RsvpState = {
 };
 
 const ERRORS: Record<string, string> = {
-  invalid_phone: "Esse WhatsApp não parece válido. Coloca com DDD, tipo (48) 99999-9999.",
-  invalid_name: "Coloca teu nome completo, por favor.",
+  invalid_phone: "Esse WhatsApp não parece válido. Coloque com DDD, tipo (48) 99999-9999.",
+  invalid_name: "Coloque seu nome completo, por favor.",
   consent_required: "Pra confirmar, precisa marcar o aceite dos dados.",
   rate_limited: "Muitas confirmações seguidas daqui. Espera uns minutinhos e tenta de novo.",
   rsvp_closed: "As confirmações dessa edição já fecharam. Fala com quem te convidou.",
@@ -28,7 +28,7 @@ const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim
 
 export async function submitRsvp(_prev: RsvpState, fd: FormData): Promise<RsvpState> {
   const values = {
-    invited_by: str(fd, "invited_by", 120),
+    invited_by: str(fd, "invited_by", 120) === "outro" ? str(fd, "invited_by_other", 120) : str(fd, "invited_by", 120),
     full_name: str(fd, "full_name", 160),
     phone: str(fd, "phone", 40),
     instagram: str(fd, "instagram", 120),
@@ -53,7 +53,7 @@ export async function submitRsvp(_prev: RsvpState, fd: FormData): Promise<RsvpSt
   const fieldErrors: RsvpState["fieldErrors"] = {};
   if (values.full_name.split(/\s+/).filter(Boolean).length < 2) fieldErrors.full_name = "Nome e sobrenome, por favor.";
   if (values.phone.replace(/\D/g, "").length < 10) fieldErrors.phone = "WhatsApp com DDD.";
-  if (!values.invited_by) fieldErrors.invited_by = "Conta pra gente quem te convidou.";
+  if (!values.invited_by) fieldErrors.invited_by = "Conte pra gente quem te convidou.";
   if (!consent) fieldErrors.consent = "Obrigatório para confirmar.";
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
@@ -95,6 +95,10 @@ export async function submitRsvp(_prev: RsvpState, fd: FormData): Promise<RsvpSt
       edition: editionNumber,
     }),
   );
+
+  (await cookies()).set(`sq_ok_${editionId}`, "1", {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 90, path: "/",
+  });
 
   revalidatePath("/");
   revalidatePath(`/edicoes/${slug}`);

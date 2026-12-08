@@ -33,6 +33,20 @@ export async function verifyLoginCode(_prev: LoginState, fd: FormData): Promise<
   redirect("/equipe");
 }
 
+export async function loginWithPassword(_prev: LoginState, fd: FormData): Promise<LoginState> {
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const password = String(fd.get("password") ?? "");
+  if (!email || !password) return { step: "email", email, error: "Preenche e-mail e senha." };
+
+  const { data: staff } = await adminClient().from("staff").select("email").ilike("email", email).maybeSingle();
+  if (!staff) return { step: "email", email, error: "E-mail ou senha incorretos." };
+
+  const supabase = await serverClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { step: "email", email, error: "E-mail ou senha incorretos." };
+  redirect("/equipe");
+}
+
 export async function logout() {
   const supabase = await serverClient();
   await supabase.auth.signOut();
