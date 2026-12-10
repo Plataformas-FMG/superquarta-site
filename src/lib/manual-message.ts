@@ -74,15 +74,15 @@ export async function manualKit(db: SupabaseClient, e: Edition): Promise<ManualK
     "",
     "Passando pra agradecer sua presença na Super Quarta do Floripa Mil Grau ontem 🔥 Foi muito bom ter você com a gente, e esperamos que tenha saído de lá com boas conexões.",
     "",
-    `A ${e.title.toLowerCase()} foi um oferecimento do *${v.patrocinador}*, referência em construção e incorporação em Palhoça e Floripa. Aproveita e segue lá o @grupoemanoel pra ficar ligado nos lançamentos e novidades deles 🙌`,
+    `A ${e.title.toLowerCase()} foi um oferecimento do ${v.patrocinador}, referência em construção e incorporação em Palhoça e Floripa. Aproveita e segue lá o @grupoemanoel pra ficar ligado nos lançamentos e novidades deles 🙌`,
+    "",
+    "Tava boa a comida?",
     "",
     ...(blocks.pix
-      ? ['Como a Super Quarta roda no formato colaborativo *"colabore com quanto quiser, se quiser"*, se você ainda quiser contribuir, é só usar a chave Pix abaixo. Qualquer valor ajuda a fazer as próximas edições acontecerem 💙', blocks.pix, ""]
+      ? ['A Super Quarta funciona no formato "colabore com quanto quiser, se quiser", caso queira contribuir, é só usar a chave Pix abaixo 💙', blocks.pix, ""]
       : []),
-    "E agora conta pra nós, o que mais curtiu no evento?",
-    "",
     "Bora que 2027 promete! 🚀",
-    "*Floripa Mil Grau*",
+    "Floripa Mil Grau",
   );
 
   return { presets: { pre, confirmacao, pos, pos_agradece }, blocks, hasPix: Boolean(pixKey) };
