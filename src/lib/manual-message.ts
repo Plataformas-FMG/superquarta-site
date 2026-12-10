@@ -11,7 +11,8 @@ export type ManualKit = { presets: Record<MessageKind, string>; blocks: MessageB
 /**
  * Textos do envio manual. Os modelos já vêm com os dados da edição;
  * sobram {nome} e {link}, que o navegador troca para cada pessoa.
- * Nenhum modelo pronto leva chave Pix: só entra se o vendedor inserir {pix}.
+ * Só o "Pós + agradecimentos" leva a chave Pix (contribuição "colabore com quanto quiser, se quiser");
+ * nos demais ela entra apenas se o vendedor inserir {pix}.
  */
 export async function manualKit(db: SupabaseClient, e: Edition): Promise<ManualKit> {
   const [v, { data: st }] = await Promise.all([
@@ -75,6 +76,9 @@ export async function manualKit(db: SupabaseClient, e: Edition): Promise<ManualK
     "",
     `A ${e.title.toLowerCase()} foi um oferecimento do *${v.patrocinador}*, referência em construção e incorporação em Palhoça e Floripa. Aproveita e segue lá o @grupoemanoel pra ficar ligado nos lançamentos e novidades deles 🙌`,
     "",
+    ...(blocks.pix
+      ? ['Como a Super Quarta roda no formato colaborativo *"colabore com quanto quiser, se quiser"*, se você ainda quiser contribuir, é só usar a chave Pix abaixo. Qualquer valor ajuda a fazer as próximas edições acontecerem 💙', blocks.pix, ""]
+      : []),
     "E agora conta pra nós, o que mais curtiu no evento?",
     "",
     "Bora que 2027 promete! 🚀",
