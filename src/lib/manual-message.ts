@@ -67,19 +67,18 @@ export async function manualKit(db: SupabaseClient, e: Edition): Promise<ManualK
     "Abraço da equipe Floripa Mil Grau",
   );
 
-  const thanks = [
-    v.palestrante && `ao ${v.palestrante} pela palestra`,
-    v.patrocinador && `ao *${v.patrocinador}*, que tornou essa edição possível`,
-  ].filter(Boolean).join(" e ");
+  // texto escrito pela equipe para a Edição de Verão (patrocínio Grupo Emanoel)
   const pos_agradece = lines(
-    `Olá, {nome}! Obrigado por estar com a gente na *Super Quarta ${e.title}* 💙`,
+    "Fala, {nome}! Tudo certo?",
     "",
-    "Foi muito bom ter você lá.",
-    thanks && `Um agradecimento especial ${thanks}.`,
+    "Passando pra agradecer sua presença na Super Quarta do Floripa Mil Grau ontem 🔥 Foi muito bom ter você com a gente, e esperamos que tenha saído de lá com boas conexões.",
     "",
-    "Esperamos que tenha feito boas conexões! Em breve contamos as novidades da próxima edição.",
+    `A ${e.title.toLowerCase()} foi um oferecimento do *${v.patrocinador}*, referência em construção e incorporação em Palhoça e Floripa. Aproveita e segue lá o @grupoemanoel pra ficar ligado nos lançamentos e novidades deles 🙌`,
     "",
-    "Abraço da equipe Floripa Mil Grau",
+    "E agora conta pra nós, o que mais curtiu no evento?",
+    "",
+    "Bora que 2027 promete! 🚀",
+    "*Floripa Mil Grau*",
   );
 
   return { presets: { pre, confirmacao, pos, pos_agradece }, blocks, hasPix: Boolean(pixKey) };

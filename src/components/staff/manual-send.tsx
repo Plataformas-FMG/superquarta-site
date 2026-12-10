@@ -19,7 +19,7 @@ const KINDS: { k: Kind; label: string; hint: string }[] = [
   { k: "pre", label: "Pré-evento", hint: "Lembrete com data, local e link pessoal" },
   { k: "confirmacao", label: "Confirmação", hint: "Confirma a presença com como chegar, programação e link" },
   { k: "pos", label: "Pós-evento", hint: "Agradece a presença (sem link)" },
-  { k: "pos_agradece", label: "Pós + agradecimentos", hint: "Agradece a presença, o palestrante e o patrocinador" },
+  { k: "pos_agradece", label: "Pós + agradecimentos", hint: "Agradece a presença e o patrocinador (Grupo Emanoel)" },
   { k: "livre", label: "Escrever a minha", hint: "Você escreve o texto e insere o que quiser" },
 ];
 const AUDIENCES: { k: Audience; label: string }[] = [
