@@ -12,13 +12,14 @@ export type SendRow = {
   confirmed: boolean; present: boolean;
 };
 
-type Kind = "pre" | "confirmacao" | "pos" | "livre";
+type Kind = "pre" | "confirmacao" | "pos" | "pos_agradece" | "livre";
 type Audience = "confirmados" | "foram" | "faltaram";
 
 const KINDS: { k: Kind; label: string; hint: string }[] = [
   { k: "pre", label: "Pré-evento", hint: "Lembrete com data, local e link pessoal" },
   { k: "confirmacao", label: "Confirmação", hint: "Confirma a presença com como chegar, programação e link" },
   { k: "pos", label: "Pós-evento", hint: "Agradece a presença (sem link)" },
+  { k: "pos_agradece", label: "Pós + agradecimentos", hint: "Agradece a presença, o palestrante e o patrocinador" },
   { k: "livre", label: "Escrever a minha", hint: "Você escreve o texto e insere o que quiser" },
 ];
 const AUDIENCES: { k: Audience; label: string }[] = [
@@ -65,7 +66,7 @@ export function ManualSend({ editionNumber, rows, kit }: { editionNumber: number
   function chooseKind(k: Kind) {
     setKind(k);
     setPreview(null);
-    if (k === "pos") setAudience(rows.some((r) => r.present) ? "foram" : "confirmados");
+    if (k === "pos" || k === "pos_agradece") setAudience(rows.some((r) => r.present) ? "foram" : "confirmados");
     else if (k !== "livre") setAudience("confirmados");
   }
   function saveCustom(text: string) {
@@ -139,7 +140,7 @@ export function ManualSend({ editionNumber, rows, kit }: { editionNumber: number
       {/* 1. qual mensagem */}
       <section className="mt-5">
         <p className={eyebrow}>1. Qual mensagem</p>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {KINDS.map(({ k, label, hint }) => (
             <button key={k} onClick={() => chooseKind(k)} aria-pressed={kind === k}
               className={`rounded-[20px] border p-3 text-left transition-colors ${kind === k ? "border-sky-950 bg-sky-950 text-white" : "border-line bg-white hover:border-accent/50"}`}>
@@ -157,7 +158,7 @@ export function ManualSend({ editionNumber, rows, kit }: { editionNumber: number
             <p className={eyebrow}>Seu texto</p>
             <span className="flex flex-wrap gap-1.5 text-[13px]">
               <span className="text-ink-soft">Começar de:</span>
-              {(["pre", "confirmacao", "pos"] as const).map((k) => (
+              {(["pre", "confirmacao", "pos", "pos_agradece"] as const).map((k) => (
                 <button key={k} onClick={() => { if (!custom.trim() || confirm("Trocar o texto atual pelo modelo?")) saveCustom(kit.presets[k]); }}
                   className="font-medium text-accent hover:underline">
                   {KINDS.find((x) => x.k === k)!.label}

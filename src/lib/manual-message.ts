@@ -5,7 +5,7 @@ import { editionVars } from "@/lib/whatsapp/context";
 
 /** Trechos prontos que o vendedor pode inserir numa mensagem própria ({chave} → texto). */
 export type MessageBlocks = Record<"data" | "local" | "como_chegar" | "programacao" | "site" | "pix", string>;
-export type MessageKind = "pre" | "confirmacao" | "pos";
+export type MessageKind = "pre" | "confirmacao" | "pos" | "pos_agradece";
 export type ManualKit = { presets: Record<MessageKind, string>; blocks: MessageBlocks; hasPix: boolean };
 
 /**
@@ -67,7 +67,22 @@ export async function manualKit(db: SupabaseClient, e: Edition): Promise<ManualK
     "Abraço da equipe Floripa Mil Grau",
   );
 
-  return { presets: { pre, confirmacao, pos }, blocks, hasPix: Boolean(pixKey) };
+  const thanks = [
+    v.palestrante && `ao ${v.palestrante} pela palestra`,
+    v.patrocinador && `ao *${v.patrocinador}*, que tornou essa edição possível`,
+  ].filter(Boolean).join(" e ");
+  const pos_agradece = lines(
+    `Olá, {nome}! Obrigado por estar com a gente na *Super Quarta ${e.title}* 💙`,
+    "",
+    "Foi muito bom ter você lá.",
+    thanks && `Um agradecimento especial ${thanks}.`,
+    "",
+    "Esperamos que tenha feito boas conexões! Em breve contamos as novidades da próxima edição.",
+    "",
+    "Abraço da equipe Floripa Mil Grau",
+  );
+
+  return { presets: { pre, confirmacao, pos, pos_agradece }, blocks, hasPix: Boolean(pixKey) };
 }
 
 /** Só a mensagem de confirmação (usada no card do convidado). */
